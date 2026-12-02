@@ -2,7 +2,8 @@
 // 팀이 쓴 글은 서버가 DB에서 직접 읽는다(클라이언트가 보낸 글을 믿지 않음).
 // 호출 순간 그 단계의 초안(draft)을 잠근다 -> 이후 고친 글은 수정본(current)으로만 남는다.
 import {
-  admin, AI_RESTING, callGemini, checkAiAllowed, getUser, handleOptions, json, logAi, scrubDeep, teamCtx, teamEntries,
+  admin, AI_RESTING, callGemini, checkAiAllowed, getUser, handleOptions, json, lockStageForAi, logAi, scrubDeep, teamCtx,
+  unlockEntries,
 } from "../_shared/common.ts";
 
 const STAGE_GUIDE: Record<string, string> = {
@@ -42,7 +43,8 @@ Deno.serve(async (req) => {
   const blocked = await checkAiAllowed(ctx, stage);
   if (blocked) return json({ blocked: true, message: blocked });
 
-  const entries = (await teamEntries(ctx.teamId, [stage]))[stage] ?? {};
+  // 초안 잠금 + 그 순간의 글을 한 번에 가져온다 -> AI가 본 글 = 잠긴 초안
+  const { newlyLocked, snapshot: entries } = await lockStageForAi(ctx.teamId, stage);
   const db = admin();
   let extra: Record<string, unknown> = {};
   if (stage === "data") {
@@ -65,8 +67,6 @@ Deno.serve(async (req) => {
     const r = await callGemini(SYSTEM + "\n\n" + STAGE_GUIDE[stage], JSON.stringify(input, null, 2), SCHEMA);
     const data = r.data as { items?: { type: string; text: string }[]; good?: string };
     const output = { items: (data.items ?? []).slice(0, 3), good: data.good ?? "" };
-    // 초안 잠그기: AI 피드백을 실제로 받은 뒤부터는 수정본만 바뀐다 (실패하면 잠그지 않음)
-    await db.from("entries").update({ draft_locked: true }).eq("team_id", ctx.teamId).eq("stage", stage);
     await logAi(ctx, stage, "ai-feedback", input, output, true, r);
     await db.from("reviews").insert({
       team_id: ctx.teamId, stage, reviewer_type: "ai", reviewer_name: "AI",
@@ -75,6 +75,8 @@ Deno.serve(async (req) => {
     return json(output);
   } catch (e) {
     console.error(e);
+    // AI가 실패하면 이번에 새로 잠근 칸만 다시 푼다 (이미 잠겨 있던 칸은 그대로)
+    await unlockEntries(newlyLocked);
     await logAi(ctx, stage, "ai-feedback", input, { error: String(e) }, false);
     return json({ blocked: true, message: AI_RESTING });
   }

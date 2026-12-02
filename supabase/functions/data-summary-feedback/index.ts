@@ -1,6 +1,7 @@
 // 데이터 인사이트 피드백: 원본 CSV는 보내지 않는다. 열 이름, 요약 통계, 인사이트, 그래프 설명만 보낸다.
 import {
-  admin, AI_RESTING, callGemini, checkAiAllowed, getUser, handleOptions, json, logAi, scrubDeep, teamCtx, teamEntries,
+  admin, AI_RESTING, callGemini, checkAiAllowed, getUser, handleOptions, json, lockStageForAi, logAi, scrubDeep, teamCtx,
+  unlockEntries,
 } from "../_shared/common.ts";
 
 const SYSTEM = `너는 중학생이 공공데이터에서 찾은 인사이트를 점검해 주는 도우미야.
@@ -22,7 +23,8 @@ Deno.serve(async (req) => {
   if (blocked) return json({ blocked: true, message: blocked });
 
   const db = admin();
-  const entries = (await teamEntries(ctx.teamId, ["data"])).data ?? {};
+  // 초안 잠금 + 그 순간의 글을 한 번에 가져온다 -> AI가 본 글 = 잠긴 초안
+  const { newlyLocked, snapshot: entries } = await lockStageForAi(ctx.teamId, "data");
   const { data: ds } = await db.from("datasets").select("columns, column_notes, summary, row_count").eq("team_id", ctx.teamId);
   const { data: charts } = await db.from("charts").select("caption").eq("team_id", ctx.teamId).eq("kind", "chart");
   const { data: ver } = await db.from("verifications").select("ai_claim, found_value, matched").eq("team_id", ctx.teamId);
@@ -44,8 +46,6 @@ Deno.serve(async (req) => {
     const r = await callGemini(SYSTEM, JSON.stringify(input, null, 2), `{"items":[{"type":"question","text":"..."}],"good":"..."}`);
     const data = r.data as { items?: { type: string; text: string }[]; good?: string };
     const output = { items: (data.items ?? []).slice(0, 3), good: data.good ?? "" };
-    // AI 피드백을 실제로 받은 뒤에만 초안을 잠근다
-    await db.from("entries").update({ draft_locked: true }).eq("team_id", ctx.teamId).eq("stage", "data");
     await logAi(ctx, "data", "data-summary-feedback", input, output, true, r);
     await db.from("reviews").insert({
       team_id: ctx.teamId, stage: "data", reviewer_type: "ai", reviewer_name: "AI",
@@ -54,6 +54,7 @@ Deno.serve(async (req) => {
     return json(output);
   } catch (e) {
     console.error(e);
+    await unlockEntries(newlyLocked);
     await logAi(ctx, "data", "data-summary-feedback", input, { error: String(e) }, false);
     return json({ blocked: true, message: AI_RESTING });
   }

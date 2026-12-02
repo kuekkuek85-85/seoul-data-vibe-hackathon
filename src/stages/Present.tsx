@@ -26,11 +26,15 @@ function SlideEditor() {
   const [busy, setBusy] = useState(false);
   const slots = slides?.slots ?? {};
 
+  /** 슬롯 하나만 서버에서 합쳐 저장한다 (팀원이 다른 칸을 동시에 고쳐도 서로 덮어쓰지 않음) */
   const save = async (key: string, v: unknown) => {
     if (!me) return;
-    const next = { ...slots, [key]: v };
-    setSlides((s) => (s ? { ...s, slots: next } : { team_id: me.team.id, template_id: template?.id ?? null, slots: next, ai_slots: null }));
-    await supabase.from("team_slides").upsert({ team_id: me.team.id, template_id: template?.id, slots: next }, { onConflict: "team_id" });
+    setSlides((s) =>
+      s ? { ...s, slots: { ...s.slots, [key]: v } } : { team_id: me.team.id, template_id: template?.id ?? null, slots: { [key]: v }, ai_slots: null },
+    );
+    const { data, error } = await supabase.rpc("set_slide_slot", { p_key: key, p_value: v, p_template: template?.id ?? null });
+    if (error) return toast.error("저장하지 못했어요. 다시 써 볼까요?");
+    setSlides((s) => (s ? { ...s, slots: data as Record<string, unknown> } : s));
   };
 
   const generate = async () => {

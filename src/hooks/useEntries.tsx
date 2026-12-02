@@ -13,6 +13,10 @@ type Ctx = {
   editingOthers: (field: string) => string[];
   setEditing: (field: string | null) => void;
   loaded: boolean;
+  /** 칸마다 아직 저장 안 된 글을 저장하는 함수를 등록 */
+  registerFlush: (field: string, fn: () => Promise<void>) => () => void;
+  /** 이 화면의 모든 칸 저장이 끝날 때까지 기다린다 (AI 호출 직전에 쓴다) */
+  flushAll: () => Promise<void>;
 };
 
 const EntriesCtx = createContext<Ctx | null>(null);
@@ -92,9 +96,20 @@ export function EntriesProvider({ stage, children }: { stage: string; children: 
     [presence, pid],
   );
 
+  const flushers = useRef(new Map<string, () => Promise<void>>());
+  const registerFlush = useCallback((field: string, fn: () => Promise<void>) => {
+    flushers.current.set(field, fn);
+    return () => {
+      if (flushers.current.get(field) === fn) flushers.current.delete(field);
+    };
+  }, []);
+  const flushAll = useCallback(async () => {
+    await Promise.all([...flushers.current.values()].map((fn) => fn()));
+  }, []);
+
   const ctx = useMemo(
-    () => ({ stage, entries, value, save, editingOthers, setEditing, loaded }),
-    [stage, entries, value, save, editingOthers, setEditing, loaded],
+    () => ({ stage, entries, value, save, editingOthers, setEditing, loaded, registerFlush, flushAll }),
+    [stage, entries, value, save, editingOthers, setEditing, loaded, registerFlush, flushAll],
   );
   return <EntriesCtx.Provider value={ctx}>{children}</EntriesCtx.Provider>;
 }
@@ -107,7 +122,7 @@ export function useEntries() {
 
 /** 칸 하나: 로컬 입력 + 입력 멈추고 1초 뒤 자동 저장 */
 export function useField(field: string) {
-  const { entries, save, editingOthers, setEditing } = useEntries();
+  const { entries, save, editingOthers, setEditing, registerFlush } = useEntries();
   const remote = entries[field]?.current ?? "";
   const [local, setLocal] = useState(remote);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -132,6 +147,16 @@ export function useField(field: string) {
       setStatus("error");
     }
   }, [field, save]);
+
+  // AI 버튼 등이 "지금 쓰던 글 먼저 저장"을 요청할 수 있게 등록
+  useEffect(
+    () =>
+      registerFlush(field, async () => {
+        clearTimeout(timer.current);
+        await flush();
+      }),
+    [field, flush, registerFlush],
+  );
 
   const onChange = (v: string) => {
     setLocal(v);

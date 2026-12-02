@@ -46,7 +46,7 @@ export function WriteFirst({
 }) {
   const { me } = useMe();
   const { event } = useEvent();
-  const { value, loaded } = useEntries();
+  const { value, loaded, flushAll } = useEntries();
   const { state } = useStageState(def.key);
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -86,6 +86,8 @@ export function WriteFirst({
     setBusy(true);
     setBlockedMsg(null);
     try {
+      // 방금 쓴 글이 아직 저장 대기 중이면 먼저 저장을 끝낸다 -> AI가 화면의 글과 같은 글을 본다
+      await flushAll();
       const res = await callFn<Feedback>(def.aiFn, { stage: def.key });
       if (res.blocked) setBlockedMsg(res.message ?? "지금은 AI를 쓸 수 없어요.");
       else toast.success("질문이 왔어요. 읽고 팀이 직접 고쳐 봐요.");

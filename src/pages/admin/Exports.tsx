@@ -13,11 +13,22 @@ const mins = (a?: string | null, b?: string | null) => (a && b ? Math.round((new
 
 /**
  * 내보내기 (UTF-8 BOM). 연구용은 참가 코드 기준이고 실명·학번·전화번호를 빼고 만든다.
- * [확인] 플랫폼에서 연구 동의를 받는다면 research_consent=false인 학생은 연구용에서 빠진다.
+ * 연구 동의: research_consent가 true인 학생만 넣는다 (비어 있으면 '모름'으로 보고 뺀다).
+ * 팀 단위 표(팀별 요약, 칸별 초안/수정본, AI 이력)는 팀원 모두가 동의한 팀만 넣는다.
+ * 동의는 외부 설문 결과를 보고 아래 '연구 동의 표시'에서 운영진이 표시한다.
  */
 export function Exports({ data, schools }: { data: Data; schools: School[] }) {
   const teamCode = (id: string | null) => data.teams.rows.find((t) => t.id === id)?.code ?? "";
-  const consenting = data.participants.rows.filter((p) => p.research_consent !== false);
+  const consenting = data.participants.rows.filter((p) => p.research_consent === true);
+  const consentTeamIds = new Set(
+    data.teams.rows
+      .filter((t) => {
+        const m = data.byTeam[t.id] ?? [];
+        return m.length > 0 && m.every((p) => p.research_consent === true);
+      })
+      .map((t) => t.id),
+  );
+  const teamOk = (id: string | null) => !!id && consentTeamIds.has(id);
 
   const researchParticipants = async () => {
     const refl = await all("reflections");
@@ -47,7 +58,7 @@ export function Exports({ data, schools }: { data: Data; schools: School[] }) {
     const by = <T extends { team_id: string }>(arr: T[], id: string) => arr.filter((x) => x.team_id === id);
     downloadCsv(
       "연구_팀별.csv",
-      data.teams.rows.map((t) => {
+      data.teams.rows.filter((t) => teamOk(t.id)).map((t) => {
         const st = by(states, t.id);
         const row: Record<string, unknown> = {
           팀: t.code,
@@ -85,7 +96,7 @@ export function Exports({ data, schools }: { data: Data; schools: School[] }) {
     const entries = await all("entries");
     downloadCsv(
       "연구_칸별_초안수정본.csv",
-      entries.map((e) => ({
+      entries.filter((e) => teamOk(e.team_id)).map((e) => ({
         팀: teamCode(e.team_id),
         단계: e.stage,
         칸: e.field_key,
@@ -102,7 +113,7 @@ export function Exports({ data, schools }: { data: Data; schools: School[] }) {
     const logs = await all("ai_feedback_logs");
     downloadCsv(
       "연구_AI피드백.csv",
-      logs.map((l) => ({ 팀: teamCode(l.team_id), 단계: l.stage, 함수: l.fn, 성공: l.ok ? 1 : 0, 출력: l.output, 시각: l.created_at, 모델: l.model, 입력토큰: l.tokens_in, 출력토큰: l.tokens_out })),
+      logs.filter((l) => teamOk(l.team_id)).map((l) => ({ 팀: teamCode(l.team_id), 단계: l.stage, 함수: l.fn, 성공: l.ok ? 1 : 0, 출력: l.output, 시각: l.created_at, 모델: l.model, 입력토큰: l.tokens_in, 출력토큰: l.tokens_out })),
     );
   };
 
@@ -143,7 +154,10 @@ export function Exports({ data, schools }: { data: Data; schools: School[] }) {
           <B onClick={researchTeams}>팀별 1행 요약</B>
           <B onClick={researchEntries}>칸별 초안/수정본 (긴 표)</B>
           <B onClick={researchAi}>AI 피드백 이력</B>
-          <p className="text-xs text-muted-foreground">연구 동의를 하지 않은 학생({data.participants.rows.length - consenting.length}명)은 참가자별 표에서 빠져요.</p>
+          <p className="text-xs text-muted-foreground">
+            동의한 학생 {consenting.length} / {data.participants.rows.length}명만 참가자별 표에 들어가요. 팀 단위 표에는 팀원 모두 동의한 팀 {consentTeamIds.size} /{" "}
+            {data.teams.rows.length}팀만 들어가요.
+          </p>
         </CardContent>
       </Card>
       <Card>
@@ -156,6 +170,71 @@ export function Exports({ data, schools }: { data: Data; schools: School[] }) {
           <p className="text-xs text-muted-foreground">수상 명단은 '심사·시상' 탭에서 받아요.</p>
         </CardContent>
       </Card>
+      <ConsentPanel data={data} />
     </div>
+  );
+}
+
+const CONSENT = [
+  { v: true, label: "동의" },
+  { v: false, label: "미동의" },
+  { v: null, label: "모름" },
+] as const;
+
+/** 연구 동의 표시: 외부 설문(동의서) 결과를 보고 운영진이 학생별로 표시한다 */
+function ConsentPanel({ data }: { data: Data }) {
+  const set = async (ids: string[], v: boolean | null) => {
+    await supabase.from("participants").update({ research_consent: v }).in("id", ids);
+    await data.participants.reload();
+  };
+  return (
+    <Card className="md:col-span-2">
+      <CardHeader>
+        <CardTitle>연구 동의 표시</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          동의서나 설문 응답을 보고 학생마다 표시해 주세요. '모름'으로 남은 학생은 연구용 내보내기에서 빠져요.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {data.teams.rows.map((t) => {
+            const members = data.byTeam[t.id] ?? [];
+            return (
+              <div key={t.id} className="rounded-md border p-2 text-sm">
+                <div className="mb-1 flex items-center justify-between">
+                  <b>{t.code}</b>
+                  <button className="text-xs underline" onClick={() => set(members.map((m) => m.id), true)}>
+                    팀 모두 동의
+                  </button>
+                </div>
+                {members.map((p) => (
+                  <div key={p.id} className="flex items-center justify-between gap-2 py-0.5">
+                    <span>
+                      <span className="mr-1 font-mono text-xs">{p.research_code}</span>
+                      {p.name}
+                    </span>
+                    <span className="flex gap-1">
+                      {CONSENT.map((c) => (
+                        <button
+                          key={String(c.v)}
+                          onClick={() => set([p.id], c.v)}
+                          className={
+                            p.research_consent === c.v
+                              ? "rounded bg-primary px-1.5 text-xs text-primary-foreground"
+                              : "rounded bg-muted px-1.5 text-xs"
+                          }
+                        >
+                          {c.label}
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -208,6 +208,21 @@ export async function teamEntries(teamId: string, stages?: string[]): Promise<Re
   return out;
 }
 
+/**
+ * AI 호출 직전: 그 단계의 아직 안 잠긴 칸을 잠그고, 잠근 순간의 글(스냅숏)을 한 번에 가져온다.
+ * 팀원이 AI 호출 중에 고친 글은 수정본(current)에만 들어가고, 초안은 AI가 본 글 그대로 남는다.
+ */
+export async function lockStageForAi(teamId: string, stage: string): Promise<{ newlyLocked: string[]; snapshot: Record<string, string> }> {
+  const { data, error } = await admin().rpc("lock_stage_for_ai", { p_team: teamId, p_stage: stage });
+  if (error) throw error;
+  const row = (Array.isArray(data) ? data[0] : data) ?? {};
+  return { newlyLocked: row.newly_locked ?? [], snapshot: row.snapshot ?? {} };
+}
+
+export async function unlockEntries(ids: string[]) {
+  if (ids.length) await admin().rpc("unlock_entries", { p_ids: ids });
+}
+
 export function handleOptions(req: Request): Response | null {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   return null;
