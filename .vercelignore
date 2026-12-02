@@ -1,0 +1,10 @@
+# Vercel CLI는 .gitignore를 따르지 않는다. 개인정보와 키가 올라가지 않도록 여기서 막는다.
+.env
+.env.*
+!.env.example
+private/
+node_modules/
+dist/
+.claude/
+supabase/
+*.tsbuildinfo
