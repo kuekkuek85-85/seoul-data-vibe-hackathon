@@ -1,0 +1,491 @@
+import { useEffect, useMemo, useState } from "react";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ExternalLink, FileUp, Plus, SearchX, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { AutoField } from "@/components/AutoField";
+import { ImageUpload } from "@/components/ImageUpload";
+import { WriteFirst } from "@/components/WriteFirst";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useMe } from "@/hooks/useMe";
+import { useTeamTable } from "@/hooks/useTeamTable";
+import { parseCsvFile, decodeKorean, toNum, type ParsedCsv } from "@/lib/csv";
+import { DATA_SITES, STAGE_MAP } from "@/lib/stages";
+import { supabase } from "@/lib/supabase";
+import Papa from "papaparse";
+import { Section, StageHeader } from "./ui";
+
+type Source = { id: string; title: string; site: string | null; url: string | null; provider: string | null; period: string | null; size_note: string | null; license_note: string | null };
+type Dataset = {
+  id: string;
+  file_name: string | null;
+  storage_path: string | null;
+  encoding: string | null;
+  row_count: number | null;
+  columns: { name: string; blanks: number; numeric?: boolean }[];
+  column_notes: Record<string, { meaning?: string; unit?: string }>;
+  quality_checks: Record<string, boolean>;
+};
+type Verification = { id: string; ai_claim: string | null; found_value: string | null; location: string | null; matched: boolean | null };
+type Chart = { id: string; kind: string };
+
+// ---------- (1) 출처 카드 ----------
+function SourceCards() {
+  const { me } = useMe();
+  const { rows } = useTeamTable<Source>("data_sources", me?.team.id);
+  const [stuck, setStuck] = useState(false);
+
+  const add = () => supabase.from("data_sources").insert({ team_id: me!.team.id, title: "" });
+  const upd = (id: string, patch: Partial<Source>) => supabase.from("data_sources").update(patch).eq("id", id);
+  const del = (id: string) => supabase.from("data_sources").delete().eq("id", id);
+
+  const stuckChoice = async (choice: "similar" | "narrow") => {
+    await supabase.rpc("log_data_stuck", { p_choice: choice });
+    toast(choice === "similar" ? "비슷한 데이터를 찾아봐요. 키워드를 바꿔 검색해 보세요." : "아이디어 단계로 가서 문제를 좁혀 봐요.");
+    setStuck(false);
+  };
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[1fr_260px]">
+      <div className="space-y-4">
+        {rows.map((s, i) => (
+          <div key={s.id} className="space-y-3 rounded-md border p-4">
+            <div className="flex items-center justify-between">
+              <div className="font-bold">출처 카드 {i + 1}</div>
+              <Button size="icon" variant="ghost" onClick={() => del(s.id)} aria-label="카드 지우기">
+                <Trash2 />
+              </Button>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <Field label="데이터 이름 *" defaultValue={s.title} onSave={(v) => upd(s.id, { title: v })} />
+              <div className="space-y-1.5">
+                <Label>사이트</Label>
+                <select className="h-10 w-full rounded-md border bg-background px-3" defaultValue={s.site ?? ""} onChange={(e) => upd(s.id, { site: e.target.value })}>
+                  <option value="">골라 주세요</option>
+                  {DATA_SITES.map((d) => (
+                    <option key={d.name}>{d.name}</option>
+                  ))}
+                </select>
+              </div>
+              <Field label="링크" defaultValue={s.url} onSave={(v) => upd(s.id, { url: v })} />
+              <Field label="제공 기관" defaultValue={s.provider} onSave={(v) => upd(s.id, { provider: v })} />
+              <Field label="기준 시점" defaultValue={s.period} placeholder="예) 2025년 12월" onSave={(v) => upd(s.id, { period: v })} />
+              <Field label="대략적인 크기(행 수)" defaultValue={s.size_note} onSave={(v) => upd(s.id, { size_note: v })} />
+              <Field label="이용 조건" defaultValue={s.license_note} placeholder="예) 출처 표시" onSave={(v) => upd(s.id, { license_note: v })} />
+            </div>
+          </div>
+        ))}
+        <Button variant="outline" onClick={add}>
+          <Plus /> 출처 카드 추가
+        </Button>
+      </div>
+      <aside className="space-y-4">
+        <div className="rounded-md bg-muted p-4">
+          <div className="mb-2 font-bold">추천 사이트</div>
+          <ul className="space-y-1.5">
+            {DATA_SITES.filter((d) => d.url).map((d) => (
+              <li key={d.name}>
+                <a href={d.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline">
+                  {d.name} <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 text-sm text-muted-foreground">
+            검색 요령: "자치구별", "연도별", "현황" 같은 말을 붙여 보세요. 예) 자치구별 공공자전거 대여소 현황
+          </div>
+        </div>
+        <Button variant="outline" className="w-full" onClick={() => setStuck((v) => !v)}>
+          <SearchX /> 필요한 데이터를 못 찾았어요
+        </Button>
+        {stuck && (
+          <div className="space-y-2 rounded-md border p-3 text-sm">
+            <p>괜찮아요. 둘 중 하나를 골라 봐요.</p>
+            <Button size="sm" className="w-full" variant="secondary" onClick={() => stuckChoice("similar")}>
+              비슷한 데이터로 바꾸기
+            </Button>
+            <Button size="sm" className="w-full" variant="secondary" onClick={() => stuckChoice("narrow")}>
+              문제 좁히기 (아이디어 단계 수정)
+            </Button>
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function Field({ label, defaultValue, placeholder, onSave }: { label: string; defaultValue: string | null; placeholder?: string; onSave: (v: string) => void }) {
+  return (
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      <Input defaultValue={defaultValue ?? ""} placeholder={placeholder} onBlur={(e) => e.target.value !== (defaultValue ?? "") && onSave(e.target.value)} />
+    </div>
+  );
+}
+
+// ---------- (2) 데이터 살펴보기 ----------
+const QUALITY = [
+  { key: "period", label: "기간이 내 문제에 맞나요?" },
+  { key: "blanks", label: "빈칸이나 이상한 값을 확인했나요?" },
+  { key: "units", label: "단위가 섞여 있지 않나요?" },
+  { key: "privacy", label: "개인정보가 들어 있지 않나요?" },
+];
+
+function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void }) {
+  const { me } = useMe();
+  const { rows: datasets } = useTeamTable<Dataset>("datasets", me?.team.id);
+  const { rows: sources } = useTeamTable<Source>("data_sources", me?.team.id);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [parsed, setParsed] = useState<ParsedCsv | null>(null);
+  const [busy, setBusy] = useState(false);
+  const active = datasets.find((d) => d.id === activeId) ?? datasets[0];
+
+  // 저장된 CSV를 다시 열어 미리보기를 만든다
+  useEffect(() => {
+    if (!active?.storage_path) return;
+    let alive = true;
+    supabase.storage
+      .from("datasets")
+      .download(active.storage_path)
+      .then(async ({ data }) => {
+        if (!data || !alive) return;
+        const { text, encoding } = decodeKorean(await data.arrayBuffer());
+        const res = Papa.parse<Record<string, string>>(text, { header: true, skipEmptyLines: "greedy", transformHeader: (h) => h.trim() });
+        const p: ParsedCsv = {
+          encoding,
+          headers: (res.meta.fields ?? []).filter(Boolean),
+          rows: res.data,
+          rowCount: res.data.length,
+          columns: active.columns.map((c) => ({ ...c, numeric: !!c.numeric })),
+          summary: {},
+        };
+        setParsed(p);
+        onParsed(p);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [active?.id, active?.storage_path]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const upload = async (file: File) => {
+    if (!me) return;
+    setBusy(true);
+    try {
+      const p = await parseCsvFile(file);
+      const path = `${me.team.id}/${Date.now()}.csv`;
+      const { error } = await supabase.storage.from("datasets").upload(path, file, { contentType: "text/csv" });
+      if (error) throw new Error("파일을 저장하지 못했어요.");
+      const { data, error: e2 } = await supabase
+        .from("datasets")
+        .insert({
+          team_id: me.team.id,
+          source_id: sources[0]?.id ?? null,
+          file_name: file.name,
+          storage_path: path,
+          encoding: p.encoding,
+          row_count: p.rowCount,
+          columns: p.columns,
+          summary: p.summary,
+        })
+        .select()
+        .single();
+      if (e2) throw e2;
+      setActiveId(data.id);
+      setParsed(p);
+      onParsed(p);
+      toast.success(p.encoding === "euc-kr" ? "EUC-KR 파일이라 한글을 맞춰서 읽었어요." : "파일을 읽었어요.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveNote = async (col: string, key: "meaning" | "unit", v: string) => {
+    if (!active) return;
+    const notes = { ...active.column_notes, [col]: { ...active.column_notes?.[col], [key]: v } };
+    await supabase.from("datasets").update({ column_notes: notes }).eq("id", active.id);
+  };
+  const toggleQ = async (k: string) => {
+    if (!active) return;
+    await supabase.from("datasets").update({ quality_checks: { ...active.quality_checks, [k]: !active.quality_checks?.[k] } }).eq("id", active.id);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button asChild variant="default" disabled={busy}>
+          <label className="cursor-pointer">
+            <FileUp /> {busy ? "읽는 중..." : "CSV 올리기 (5MB까지)"}
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) upload(f);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </Button>
+        {datasets.length > 1 && (
+          <select className="h-10 rounded-md border bg-background px-3" value={active?.id} onChange={(e) => setActiveId(e.target.value)}>
+            {datasets.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.file_name}
+              </option>
+            ))}
+          </select>
+        )}
+        <span className="text-sm text-muted-foreground">한글이 깨진 파일(EUC-KR)도 자동으로 맞춰 읽어요.</span>
+      </div>
+
+      {active && (
+        <>
+          <div className="flex flex-wrap gap-4 text-sm">
+            <span>
+              파일: <b>{active.file_name}</b>
+            </span>
+            <span>
+              행 수: <b className="tabular">{active.row_count?.toLocaleString()}</b>
+            </span>
+            <span>
+              열 수: <b className="tabular">{active.columns.length}</b>
+            </span>
+            <span>인코딩: {active.encoding}</span>
+          </div>
+
+          {parsed && (
+            <div className="max-h-80 overflow-auto rounded-md border">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-muted">
+                  <tr>
+                    <th className="px-2 py-1 text-left tabular">#</th>
+                    {parsed.headers.map((h) => (
+                      <th key={h} className="whitespace-nowrap px-2 py-1 text-left">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {parsed.rows.slice(0, 20).map((r, i) => (
+                    <tr key={i} className="border-t">
+                      <td className="px-2 py-1 text-muted-foreground tabular">{i + 1}</td>
+                      {parsed.headers.map((h) => (
+                        <td key={h} className="whitespace-nowrap px-2 py-1">
+                          {r[h]}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div>
+            <h3 className="mb-1 font-bold">열 설명 (주요 열 3개 이상 필수)</h3>
+            <p className="mb-3 text-sm text-muted-foreground">열마다 무슨 뜻인지, 단위가 뭔지 직접 적어요.</p>
+            <div className="space-y-2">
+              {active.columns.map((c) => (
+                <div key={c.name} className="grid items-center gap-2 md:grid-cols-[180px_70px_1fr_140px]">
+                  <div className="truncate font-semibold" title={c.name}>
+                    {c.name}
+                  </div>
+                  <div className="text-xs text-muted-foreground">빈칸 {c.blanks}</div>
+                  <Input placeholder="뜻" defaultValue={active.column_notes?.[c.name]?.meaning ?? ""} onBlur={(e) => saveNote(c.name, "meaning", e.target.value)} />
+                  <Input placeholder="단위" defaultValue={active.column_notes?.[c.name]?.unit ?? ""} onBlur={(e) => saveNote(c.name, "unit", e.target.value)} />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="mb-2 font-bold">점검 체크리스트</h3>
+            <ul className="space-y-1.5">
+              {QUALITY.map((q) => (
+                <li key={q.key}>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" className="h-5 w-5" checked={!!active.quality_checks?.[q.key]} onChange={() => toggleQ(q.key)} />
+                    {q.label}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------- (3) 분석과 시각화 ----------
+function SimpleChart({ parsed }: { parsed: ParsedCsv | null }) {
+  const [x, setX] = useState("");
+  const [y, setY] = useState("");
+  const [kind, setKind] = useState<"bar" | "line">("bar");
+  const data = useMemo(() => {
+    if (!parsed || !x || !y) return [];
+    return parsed.rows
+      .map((r) => ({ x: r[x], y: toNum(r[y]) }))
+      .filter((d) => !Number.isNaN(d.y))
+      .slice(0, 60);
+  }, [parsed, x, y]);
+  if (!parsed) return <p className="text-sm text-muted-foreground">CSV를 올리면 열 2개를 골라 간단한 그래프를 볼 수 있어요.</p>;
+  const sel = "h-10 rounded-md border bg-background px-3";
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <select className={sel} value={x} onChange={(e) => setX(e.target.value)}>
+          <option value="">가로축 열</option>
+          {parsed.headers.map((h) => (
+            <option key={h}>{h}</option>
+          ))}
+        </select>
+        <select className={sel} value={y} onChange={(e) => setY(e.target.value)}>
+          <option value="">세로축 열(숫자)</option>
+          {parsed.headers.map((h) => (
+            <option key={h}>{h}</option>
+          ))}
+        </select>
+        <select className={sel} value={kind} onChange={(e) => setKind(e.target.value as "bar" | "line")}>
+          <option value="bar">막대</option>
+          <option value="line">꺾은선</option>
+        </select>
+      </div>
+      {data.length > 0 && (
+        <div className="h-72 w-full rounded-md border p-2">
+          <ResponsiveContainer>
+            {kind === "bar" ? (
+              <BarChart data={data}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="x" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="y" fill="hsl(221 83% 45%)" name={y} />
+              </BarChart>
+            ) : (
+              <LineChart data={data}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="x" />
+                <YAxis />
+                <Tooltip />
+                <Line dataKey="y" stroke="hsl(221 83% 45%)" name={y} />
+              </LineChart>
+            )}
+          </ResponsiveContainer>
+        </div>
+      )}
+      <p className="text-sm text-muted-foreground">마음에 드는 그래프는 화면 캡처해서 아래 '그래프 이미지'로 올려 주세요. (앞 60줄까지 그려요)</p>
+    </div>
+  );
+}
+
+function Verifications() {
+  const { me } = useMe();
+  const { rows } = useTeamTable<Verification>("verifications", me?.team.id);
+  const upd = (id: string, patch: Partial<Verification>) => supabase.from("verifications").update(patch).eq("id", id);
+  return (
+    <div className="space-y-3">
+      {rows.map((v) => (
+        <div key={v.id} className="grid gap-2 rounded-md border p-3 md:grid-cols-2">
+          <Field label="AI가 말한 숫자·내용" defaultValue={v.ai_claim} onSave={(x) => upd(v.id, { ai_claim: x })} />
+          <Field label="원본에서 찾은 값" defaultValue={v.found_value} onSave={(x) => upd(v.id, { found_value: x })} />
+          <Field label="찾은 위치 (몇 번째 행, 어느 열)" defaultValue={v.location} onSave={(x) => upd(v.id, { location: x })} />
+          <div className="space-y-1.5">
+            <Label>일치하나요?</Label>
+            <div className="flex gap-2">
+              <Button size="sm" variant={v.matched === true ? "default" : "outline"} onClick={() => upd(v.id, { matched: true })}>
+                맞아요
+              </Button>
+              <Button size="sm" variant={v.matched === false ? "destructive" : "outline"} onClick={() => upd(v.id, { matched: false })}>
+                달라요
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => supabase.from("verifications").delete().eq("id", v.id)}>
+                지우기
+              </Button>
+            </div>
+          </div>
+        </div>
+      ))}
+      <Button variant="outline" onClick={() => supabase.from("verifications").insert({ team_id: me!.team.id })}>
+        <Plus /> 검증 추가
+      </Button>
+    </div>
+  );
+}
+
+export function Data() {
+  const { me } = useMe();
+  const [parsed, setParsed] = useState<ParsedCsv | null>(null);
+  const { rows: sources } = useTeamTable<Source>("data_sources", me?.team.id);
+  const { rows: datasets } = useTeamTable<Dataset>("datasets", me?.team.id);
+  const { rows: charts } = useTeamTable<Chart>("charts", me?.team.id, { filter: { kind: "chart" } });
+  const { rows: vers } = useTeamTable<Verification>("verifications", me?.team.id);
+
+  const notesFilled = Math.max(0, ...datasets.map((d) => Object.values(d.column_notes ?? {}).filter((n) => n?.meaning?.trim()).length));
+  const missing: string[] = [];
+  if (!sources.some((s) => s.title.trim())) missing.push("출처 카드 1개");
+  if (notesFilled < 3) missing.push(`열 설명 ${3 - notesFilled}개 더`);
+  if (charts.length < 1) missing.push("그래프 1장");
+  if (!vers.some((v) => v.found_value && v.matched != null)) missing.push("AI 결과 검증");
+
+  return (
+    <div className="space-y-6">
+      <StageHeader stage="data">
+        <p className="mt-2 rounded-md bg-secondary/60 p-3 text-sm">오늘의 핵심 단계예요. 데이터에서 출발해서, 그 근거를 앱에 담아요.</p>
+      </StageHeader>
+      <Tabs defaultValue="find">
+        <TabsList>
+          <TabsTrigger value="find">1. 데이터 찾기</TabsTrigger>
+          <TabsTrigger value="look">2. 살펴보기</TabsTrigger>
+          <TabsTrigger value="analyze">3. 분석·시각화</TabsTrigger>
+          <TabsTrigger value="insight">4. 인사이트</TabsTrigger>
+        </TabsList>
+        <TabsContent value="find" forceMount className="data-[state=inactive]:hidden">
+          <Section title="출처 카드" desc="찾은 데이터마다 카드를 하나씩 만들어요 (최소 1개).">
+            <SourceCards />
+          </Section>
+        </TabsContent>
+        <TabsContent value="look" forceMount className="data-[state=inactive]:hidden">
+          <Section title="데이터 살펴보기">
+            <DatasetExplorer onParsed={setParsed} />
+          </Section>
+        </TabsContent>
+        <TabsContent value="analyze" forceMount className="data-[state=inactive]:hidden">
+          <div className="space-y-5">
+            <Section title="분석 질문" desc="그래프를 그리기 전에 무엇을 알고 싶은지 먼저 써요.">
+              <AutoField field="analysis_questions" label="분석 질문 (1개 이상)" required rows={3} />
+            </Section>
+            <Section title="간단 차트" desc="외부 AI(Gemini, ChatGPT 등)로 분석해도 괜찮아요.">
+              <SimpleChart parsed={parsed} />
+            </Section>
+            <Section title="그래프 이미지">
+              <ImageUpload kind="chart" max={3} label="그래프 (최대 3장, 한 줄 설명)" />
+            </Section>
+            <Section title="AI 결과 검증 (필수)" desc="AI가 말한 숫자 하나를 원본에서 직접 찾아 확인했나요?">
+              <Verifications />
+            </Section>
+            <Section title="외부 AI 사용 기록">
+              <AutoField field="external_ai_log" label="어떤 도구에 어떤 질문을 했나요? (썼다면)" rows={2} />
+            </Section>
+          </div>
+        </TabsContent>
+        <TabsContent value="insight" forceMount className="data-[state=inactive]:hidden">
+          <Section title="인사이트와 문제 확정" desc="이 문장은 기획서 첫 줄, 발표 2장, 심사 화면에 그대로 들어가요.">
+            <AutoField field="insight" label="데이터를 보니 ○○이다. 그래서 우리는 ○○를 해결한다." required rows={3} />
+          </Section>
+        </TabsContent>
+      </Tabs>
+      <WriteFirst
+        def={STAGE_MAP.data}
+        extraReady={{ ok: missing.length === 0, missing }}
+        aiLabel="AI에게 근거 질문 받기"
+      />
+    </div>
+  );
+}

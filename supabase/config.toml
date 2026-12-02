@@ -1,0 +1,28 @@
+project_id = "dd-data-hackathon"
+
+[auth]
+# 학생·운영진 모두 익명 로그인으로 시작한다 (PRD 2장)
+enable_anonymous_sign_ins = true
+
+# 각 함수가 코드 안에서 auth.getUser(token)로 직접 확인한다.
+# 새 JWT 서명 키를 쓰는 프로젝트에서 게이트웨이 검사가 막히지 않도록 끈다.
+[functions.join]
+verify_jwt = false
+
+[functions.staff-login]
+verify_jwt = false
+
+[functions.admin]
+verify_jwt = false
+
+[functions.ai-feedback]
+verify_jwt = false
+
+[functions.data-summary-feedback]
+verify_jwt = false
+
+[functions.task-breakdown]
+verify_jwt = false
+
+[functions.slides-gen]
+verify_jwt = false

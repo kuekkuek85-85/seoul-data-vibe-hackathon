@@ -1,0 +1,216 @@
+import { useEffect, useState } from "react";
+import { Lock, LogOut } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { HelpButton } from "@/components/HelpButton";
+import { StageTransition } from "@/components/StageTransition";
+import { TimerRing } from "@/components/Timer";
+import { PresentingView } from "@/components/PresentingView";
+import { useEvent } from "@/hooks/useEvent";
+import { useMe } from "@/hooks/useMe";
+import { EntriesProvider } from "@/hooks/useEntries";
+import { useTeamTable } from "@/hooks/useTeamTable";
+import { STAGES, STAGE_MAP, type StageKey } from "@/lib/stages";
+import type { StageState } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { StageBody } from "@/stages";
+
+export default function StudentPage() {
+  const { event, loading, error } = useEvent();
+  const { me, loading: meLoading } = useMe();
+
+  if (loading || meLoading) return <Centered>불러오는 중이에요...</Centered>;
+  if (error || !event) return <Centered>{error ?? "행사 정보를 찾지 못했어요."}</Centered>;
+  if (!me) return <JoinForm />;
+  return <StudentShell />;
+}
+
+function Centered({ children }: { children: React.ReactNode }) {
+  return <div className="flex min-h-screen items-center justify-center p-6 text-lg text-muted-foreground">{children}</div>;
+}
+
+function JoinForm() {
+  const { event, schools } = useEvent();
+  const { join } = useMe();
+  const [schoolId, setSchoolId] = useState("");
+  const [no, setNo] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await join(schoolId, no.trim(), name.trim());
+      toast.success("반가워요! 팀 화면으로 들어갈게요.");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10 p-6">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardDescription>{event?.name}</CardDescription>
+          <CardTitle className="text-2xl">입장하기</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={submit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="school">학교</Label>
+              <select
+                id="school"
+                className="h-10 w-full rounded-md border border-input bg-background px-3"
+                value={schoolId}
+                onChange={(e) => setSchoolId(e.target.value)}
+                required
+              >
+                <option value="">학교를 골라 주세요</option>
+                {schools.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="no">학번</Label>
+              <Input id="no" inputMode="numeric" value={no} onChange={(e) => setNo(e.target.value)} required placeholder="예) 20315" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="name">이름</Label>
+              <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
+            </div>
+            <Button type="submit" className="w-full" size="lg" disabled={busy || !schoolId}>
+              {busy ? "확인하는 중..." : "들어가기"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function StudentShell() {
+  const { event } = useEvent();
+  const { me, leave } = useMe();
+  const current = (event?.current_stage ?? "checkin") as StageKey;
+  const [viewing, setViewing] = useState<StageKey>(current);
+  const [followPresent, setFollowPresent] = useState(true);
+  const { rows: states } = useTeamTable<StageState & { id: string }>("team_stage_state", me?.team.id ?? undefined);
+
+  // 운영진이 단계를 열면 화면이 따라간다
+  useEffect(() => setViewing(current), [current]);
+  useEffect(() => setFollowPresent(true), [event?.presenting_team_id]);
+
+  // 사전 설문이 켜져 있고 필수면, "설문 냈어요"를 누르기 전에는 입장 화면에 머문다
+  const surveyGate = !!(event?.pre_survey_open && event.pre_survey_required && event.pre_survey_url && !me?.participant.pre_survey_done_at);
+  useEffect(() => {
+    if (surveyGate) setViewing("checkin");
+  }, [surveyGate, viewing]);
+
+  if (!event || !me) return null;
+  const opened = surveyGate ? new Set<string>(["checkin"]) : new Set(event.opened_stages ?? [current]);
+  const presenting = !surveyGate && event.current_stage === "present" && event.presenting_team_id && followPresent;
+
+  return (
+    <div className="min-h-screen">
+      <StageTransition stage={current} enabled={event.motion_enabled} />
+      <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur">
+        <div className="flex items-center justify-between gap-4 px-5 py-3">
+          <div className="min-w-0">
+            <div className="truncate text-xs text-muted-foreground">{event.name}</div>
+            <div className="truncate text-lg font-bold">
+              {me.team.code} {me.team.name}
+              <span className="ml-2 text-base font-normal text-muted-foreground">{me.members.map((m) => m.name).join(", ")}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-5">
+            <div className="hidden text-right md:block">
+              <div className="text-xs text-muted-foreground">지금 단계</div>
+              <div className="font-bold">{STAGE_MAP[current]?.name}</div>
+            </div>
+            <TimerRing event={event} size={52} />
+            <Button variant="ghost" size="icon" onClick={leave} aria-label="나가기" title="나가기">
+              <LogOut />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex">
+        <nav className="sticky top-[73px] hidden h-[calc(100vh-73px)] w-60 shrink-0 overflow-y-auto border-r bg-card p-3 lg:block" aria-label="단계">
+          <ol className="space-y-1">
+            {STAGES.map((s) => {
+              const isOpen = opened.has(s.key);
+              const st = states.find((x) => x.stage === s.key)?.status;
+              return (
+                <li key={s.key}>
+                  <button
+                    disabled={!isOpen}
+                    onClick={() => {
+                      setViewing(s.key);
+                      setFollowPresent(false);
+                    }}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm",
+                      viewing === s.key ? "bg-primary text-primary-foreground" : isOpen ? "hover:bg-muted" : "cursor-not-allowed text-muted-foreground/60",
+                    )}
+                  >
+                    <span className="w-6 shrink-0 font-bold tabular">{s.no}</span>
+                    <span className="flex-1">{s.name}</span>
+                    {!isOpen && <Lock className="h-3.5 w-3.5" />}
+                    {st === "done" && <span className="text-xs font-bold">완료</span>}
+                    {s.key === current && viewing !== s.key && <span className="h-2 w-2 rounded-full bg-accent" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        <main className="mx-auto w-full max-w-5xl flex-1 p-5 pb-28">
+          {/* 작은 화면용 단계 선택 */}
+          <select
+            className="mb-4 h-10 w-full rounded-md border bg-background px-3 lg:hidden"
+            value={viewing}
+            onChange={(e) => setViewing(e.target.value as StageKey)}
+          >
+            {STAGES.filter((s) => opened.has(s.key)).map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.no} {s.name}
+              </option>
+            ))}
+          </select>
+
+          {presenting ? (
+            <div className="space-y-3">
+              <PresentingView />
+              <Button variant="outline" onClick={() => setFollowPresent(false)}>
+                내 팀 화면으로 가기
+              </Button>
+            </div>
+          ) : (
+            <>
+              {event.current_stage === "present" && event.presenting_team_id && (
+                <Button className="mb-4" variant="accent" onClick={() => setFollowPresent(true)}>
+                  지금 발표 보기
+                </Button>
+              )}
+              <EntriesProvider key={viewing} stage={viewing}>
+                <StageBody stage={viewing} />
+              </EntriesProvider>
+            </>
+          )}
+        </main>
+      </div>
+      <HelpButton />
+    </div>
+  );
+}
