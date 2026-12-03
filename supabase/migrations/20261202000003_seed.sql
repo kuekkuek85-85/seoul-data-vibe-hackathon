@@ -105,8 +105,8 @@ begin
         {"key": "chart", "label": "대표 그래프", "kind": "image", "from": "chart"}
       ]},
       {"key": "solution", "layout": "two_col", "title": "우리가 만든 것", "slots": [
-        {"key": "scenario", "label": "유저 시나리오", "kind": "text", "max": 150},
-        {"key": "features", "label": "핵심 기능 3개", "kind": "list", "max": 3}
+        {"key": "scenario", "label": "사용 장면", "kind": "text", "max": 150},
+        {"key": "features", "label": "꼭 필요한 기능 3개", "kind": "list", "max": 3}
       ]},
       {"key": "demo", "layout": "image_text", "title": "시연", "slots": [
         {"key": "result_url", "label": "결과 URL", "kind": "qr", "auto": true},

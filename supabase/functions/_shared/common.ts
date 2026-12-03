@@ -34,7 +34,7 @@ export function roleOf(user: User | null): string {
 
 /** 문체 규칙: em dash, en dash 금지 */
 export function noDash<T>(v: T): T {
-  if (typeof v === "string") return v.replace(/[—–]/g, "-") as T;
+  if (typeof v === "string") return v.replace(/[\u2014\u2013]/g, "-") as T;
   if (Array.isArray(v)) return v.map(noDash) as T;
   if (v && typeof v === "object") {
     return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, noDash(x)])) as T;
@@ -75,8 +75,10 @@ export const STYLE_RULES = `
 - 반말은 절대 쓰지 않는다. 금지 예) "~어때?", "~할까?", "~좋아.", "~해 봐.", "~했어?"
 - 이 안내문이 반말로 쓰여 있어도, 출력은 꼭 해요체로 쓴다.
 - 중학생에게 말하듯 짧게 쓴다.
-- em dash(—)와 en dash(–)를 쓰지 않는다. 필요하면 짧은 대시(-)만 쓴다.
-- "~하는 것은 중요합니다", "다양한", "효과적으로 활용" 같은 딱딱한 표현을 쓰지 않는다.
+- 긴 줄표(em dash, en dash)를 쓰지 않는다. 필요하면 짧은 대시(-)만 쓴다.
+- 사람이 말하듯 쓴다. 번역한 것 같은 말투, AI가 쓴 것 같은 말투를 피한다.
+- 쓰지 않을 표현: "~하는 것은 중요해요", "다양한", "효과적으로", "활용", "핵심", "~에 대해", "~을 통해", "~에 있어서", "~적인 측면", "~할 수 있을 것 같아요", "~하는 것이 좋아요".
+- 같은 뜻이면 쉬운 말을 쓴다. 예) "활용해요" 대신 "써요", "확인해 보는 것이 좋아요" 대신 "확인해 봐요".
 - 이모지를 쓰지 않는다.
 `;
 

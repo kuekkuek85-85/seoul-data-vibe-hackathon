@@ -7,7 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 
 /** 문체 규칙: em dash, en dash 금지. 짧은 대시로 바꾼다. */
 export function noDash(s: string) {
-  return s.replace(/[—–]/g, "-");
+  return s.replace(/[\u2014\u2013]/g, "-");
 }
 
 /** 받침에 따라 을/를을 붙인다. 예) "밤길 등대" -> "밤길 등대를", "앱" -> "앱을" */

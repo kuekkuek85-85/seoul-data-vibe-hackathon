@@ -445,7 +445,7 @@ export function Data() {
   return (
     <div className="space-y-6">
       <StageHeader stage="data">
-        <p className="mt-2 rounded-md bg-secondary/60 p-3 text-sm">오늘의 핵심 단계예요. 데이터에서 출발해서, 그 근거를 앱에 담아요.</p>
+        <p className="mt-2 rounded-md bg-secondary/60 p-3 text-sm">오늘 가장 중요한 단계예요. 데이터로 문제를 확인하고, 그 결과를 앱에 넣어요.</p>
       </StageHeader>
       <Tabs defaultValue="find">
         <TabsList>

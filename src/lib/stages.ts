@@ -35,9 +35,9 @@ export const STAGES: StageDef[] = [
     aiFn: "data-summary-feedback",
   },
   {
-    key: "plan", no: "5", name: "기획 및 설계", defaultTime: "14:00-14:30", output: "유저 시나리오, 화면 스케치, 확인 기준, 데이터 활용 계획",
+    key: "plan", no: "5", name: "기획 및 설계", defaultTime: "14:00-14:30", output: "사용 장면, 화면 스케치, 확인 기준, 데이터 사용 계획",
     required: ["app_name", "one_liner", "scenario_1", "scenario_2", "screens", "features", "data_plan"],
-    selfChecks: ["시나리오에 누가, 언제, 어떤 상황이 다 있나요?", "기능 3개가 문제와 이어지나요?", "데이터가 어느 화면에 쓰이는지 적었나요?", "확인 기준을 3개 이상 적었나요?", "개인정보·출처 표시·공정성을 챙겼나요?"],
+    selfChecks: ["사용 장면에 누가, 언제, 어떤 상황이 다 있나요?", "기능 3개가 문제와 이어지나요?", "데이터가 어느 화면에 쓰이는지 적었나요?", "확인 기준을 3개 이상 적었나요?", "개인정보·출처 표시·공정성을 챙겼나요?"],
     aiFn: "ai-feedback",
     mentorRequired: true,
   },
@@ -47,7 +47,7 @@ export const STAGES: StageDef[] = [
   },
   { key: "build", no: "7", name: "구현(Lovable)", defaultTime: "14:45-15:40", output: "프롬프트 기록, 결과 URL" },
   {
-    key: "debug", no: "8", name: "디버깅", defaultTime: "15:40-16:00", output: "버그 카드, 확인 기준 체크",
+    key: "debug", no: "8", name: "디버깅", defaultTime: "15:40-16:00", output: "버그 카드, 확인 기준 점검",
     selfChecks: ["확인 기준을 모두 직접 눌러 봤나요?", "실패한 것은 버그 카드로 만들었나요?", "최종 결과 URL을 확정했나요?"],
   },
   { key: "present", no: "9", name: "발표 및 공유", defaultTime: "16:00-17:30", output: "발표 자료, 발표, 심사" },

@@ -17,7 +17,7 @@ type Bug = { id: string; symptom: string; repro: string | null; cause_guess: str
 
 const BUG_FIELDS: { key: keyof Bug; label: string; multiline?: boolean }[] = [
   { key: "symptom", label: "증상" },
-  { key: "repro", label: "다시 일으키는 방법", multiline: true },
+  { key: "repro", label: "다시 나타나게 하는 방법", multiline: true },
   { key: "cause_guess", label: "원인 추측" },
   { key: "fix_prompt", label: "고치려고 넣은 프롬프트", multiline: true },
   { key: "result", label: "결과" },
@@ -99,11 +99,11 @@ export function Debug() {
   const { me } = useMe();
   const { rows: checks } = useTeamTable<Check>("acceptance_checks", me?.team.id);
   const unchecked = checks.filter((c) => c.passed == null).length;
-  const missing = [...(unchecked ? [`확인 기준 ${unchecked}개 체크`] : []), ...(!me?.team.result_url_final ? ["최종 URL 확정"] : [])];
+  const missing = [...(unchecked ? [`확인 기준 ${unchecked}개 표시`] : []), ...(!me?.team.result_url_final ? ["최종 URL 확정"] : [])];
   return (
     <div className="space-y-6">
       <StageHeader stage="debug" />
-      <Section title="확인 기준 직접 눌러 보기" desc="기획 때 쓴 기준을 하나씩 직접 해 보고 통과·실패를 체크해요.">
+      <Section title="확인 기준 직접 눌러 보기" desc="기획 때 쓴 기준을 하나씩 직접 해 보고 통과·실패를 표시해요.">
         <CheckRun />
       </Section>
       <Section title="버그 카드">

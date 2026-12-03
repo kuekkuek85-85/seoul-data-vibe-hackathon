@@ -259,7 +259,7 @@ function MentorFeedbackLog({ stage, teamId, needed }: { stage: string; teamId?: 
       </div>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={() => send("ok")} disabled={busy}>
-          확인 받았어요
+          확인받았어요
         </Button>
         <Button size="sm" variant="secondary" onClick={() => send("again")} disabled={busy}>
           한 번 더 고치래요

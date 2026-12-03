@@ -136,11 +136,11 @@ function QuickSwitches({ event }: { event: EventRow }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>빠른 스위치</CardTitle>
+        <CardTitle>바로 켜고 끄기</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <Toggle label="AI 사용" on={event.ai_enabled} onChange={(v) => updateEvent(event.id, { ai_enabled: v })} danger />
-        <Toggle label="화면 모션" on={event.motion_enabled} onChange={(v) => updateEvent(event.id, { motion_enabled: v })} />
+        <Toggle label="화면 움직임 효과" on={event.motion_enabled} onChange={(v) => updateEvent(event.id, { motion_enabled: v })} />
       </CardContent>
     </Card>
   );

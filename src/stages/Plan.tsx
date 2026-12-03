@@ -128,10 +128,10 @@ function PeerReview() {
 const PLAN_LABELS: Record<string, string> = {
   app_name: "앱 이름",
   one_liner: "한 줄 소개",
-  scenario_1: "유저 시나리오 1",
-  scenario_2: "유저 시나리오 2",
+  scenario_1: "사용 장면 1",
+  scenario_2: "사용 장면 2",
   features: "꼭 필요한 기능",
-  data_plan: "데이터 활용 계획",
+  data_plan: "데이터 사용 계획",
   insight: "인사이트",
 };
 
@@ -143,7 +143,7 @@ export function Plan() {
   const guardOk = ["guard_privacy", "guard_copyright", "guard_fair"].every((k) => value(k) === "yes");
   const missing = [
     ...(filledChecks < 3 ? [`확인 기준 ${3 - filledChecks}개 더`] : []),
-    ...(!guardOk ? ["지켜야 할 것 체크"] : []),
+    ...(!guardOk ? ["지켜야 할 것 표시"] : []),
   ];
 
   return (
@@ -154,10 +154,10 @@ export function Plan() {
         <AutoField field="app_name" label="앱 이름" required multiline={false} />
         <AutoField field="one_liner" label="한 줄 소개" required multiline={false} placeholder="○○하는 사람을 위한 ○○ 앱" />
       </Section>
-      <Section title="유저 시나리오" desc="누가, 언제, 어떤 상황에서, 앱으로 무엇을 하고, 무엇이 좋아지나요? (2개 이상)">
-        <AutoField field="scenario_1" label="시나리오 1" required rows={4} />
-        <AutoField field="scenario_2" label="시나리오 2" required rows={4} />
-        <AutoField field="scenario_3" label="시나리오 3 (선택)" rows={3} />
+      <Section title="사용 장면" desc="누가, 언제, 어떤 상황에서, 앱으로 무엇을 하고, 무엇이 좋아지나요? (2개 이상)">
+        <AutoField field="scenario_1" label="장면 1" required rows={4} />
+        <AutoField field="scenario_2" label="장면 2" required rows={4} />
+        <AutoField field="scenario_3" label="장면 3 (선택)" rows={3} />
       </Section>
       <Section title="화면 스케치" desc="손그림 사진을 올리거나 글로 설명해요 (화면 2-4개).">
         <AutoField field="screens" label="화면 설명" required rows={5} placeholder={"1. 첫 화면: ...\n2. 지도 화면: ..."} />
@@ -166,11 +166,11 @@ export function Plan() {
       <Section title="꼭 필요한 기능 3개" desc="중요한 순서대로 한 줄에 하나씩 써요.">
         <AutoField field="features" label="기능 (순위대로)" required rows={3} placeholder={"1. \n2. \n3. "} />
       </Section>
-      <Section title="데이터 활용 계획" desc="앱이 어떤 데이터를, 어느 화면에서, 어떻게 보여 주거나 쓰나요?">
+      <Section title="데이터 사용 계획" desc="앱이 어떤 데이터를, 어느 화면에서, 어떻게 보여 주거나 쓰나요?">
         <p className="rounded-md bg-warn/15 p-3 text-sm">
           추천: 정리한 CSV를 Lovable 앱에 넣어 쓰기. 공공 API를 앱에서 직접 부르면 인증키가 다른 사람에게 보일 수 있어요.
         </p>
-        <AutoField field="data_plan" label="데이터 활용 계획" required rows={4} />
+        <AutoField field="data_plan" label="데이터 사용 계획" required rows={4} />
       </Section>
       <Section title="확인 기준 (테스트 케이스)" desc='"○○하면 ○○가 보인다" 형식으로 3개 이상. 디버깅과 심사 때 다시 써요.'>
         <AcceptanceChecks />

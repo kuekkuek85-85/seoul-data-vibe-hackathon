@@ -109,7 +109,7 @@ function FirstPrompt() {
     const text = [
       `${withEulReul(plan["plan.app_name"] || "앱")} 만들어 줘. ${plan["plan.one_liner"] ?? ""}`,
       plan["data.insight"] ? `\n[만드는 이유]\n${plan["data.insight"]}` : "",
-      `\n[사용자 시나리오]\n${plan["plan.scenario_1"] ?? ""}`,
+      `\n[사용 장면]\n${plan["plan.scenario_1"] ?? ""}`,
       `\n[화면]\n${plan["plan.screens"] ?? ""}`,
       `\n[데이터]\n${plan["plan.data_plan"] ?? ""}\n데이터는 내가 올리는 CSV 파일을 앱 안에 넣어서 써 줘. 화면에 데이터 출처를 표시해 줘.`,
       t ? `\n[이번에 할 일]\n${t.title}: ${t.detail ?? ""}\n확인 기준: ${(t.checks ?? []).join(", ")}` : "",
@@ -159,7 +159,7 @@ export function BuildPlan() {
       <Section title="첫 프롬프트">
         <FirstPrompt />
       </Section>
-      <Section title="팀 역할" desc="돌아가며 바꾸기를 권해요.">
+      <Section title="팀 역할" desc="돌아가면서 바꿔 맡아요.">
         <TeamRoles />
       </Section>
       <WriteFirst def={STAGE_MAP.build_plan} extraReady={{ ok: missing.length === 0, missing }} />
