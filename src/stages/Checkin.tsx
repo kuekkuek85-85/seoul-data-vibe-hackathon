@@ -19,7 +19,7 @@ export function SurveyBlock({ kind }: { kind: "pre" | "post" }) {
   const doneAt = kind === "pre" ? me.participant.pre_survey_done_at : me.participant.post_survey_done_at;
   const label = kind === "pre" ? "사전 설문" : "사후 설문";
 
-  if (!open || !url) return <p className="text-muted-foreground">{label}는 선생님이 열어 주면 여기에 나타나요.</p>;
+  if (!open || !url) return <p className="text-muted-foreground">{label}은 선생님이 열어 주면 여기에 나타나요.</p>;
 
   const mark = async () => {
     await supabase.rpc("mark_survey", { p_kind: kind });

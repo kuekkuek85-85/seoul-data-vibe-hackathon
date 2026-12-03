@@ -21,11 +21,12 @@ type Bundle = {
   reviews: { id: string; stage: string; reviewer_type: string; reviewer_name: string | null; verdict: string | null; comment: string | null; created_at: string }[];
   ai: { id: string; stage: string; fn: string; output: { items?: { text: string }[] }; created_at: string; ok: boolean }[];
   tasks: { id: string; title: string; done: boolean }[];
+  cheers: { id: string; text: string; created_at: string }[];
 };
 
 export async function loadBundle(teamId: string): Promise<Bundle> {
   const q = (t: string, order = "created_at") => supabase.from(t).select("*").eq("team_id", teamId).order(order);
-  const [team, entries, sources, datasets, charts, verifications, checks, prompts, bugs, reviews, ai, tasks] = await Promise.all([
+  const [team, entries, sources, datasets, charts, verifications, checks, prompts, bugs, reviews, ai, tasks, cheers] = await Promise.all([
     supabase.from("teams").select("id, code, name, result_url").eq("id", teamId).single(),
     q("entries"),
     q("data_sources"),
@@ -38,6 +39,7 @@ export async function loadBundle(teamId: string): Promise<Bundle> {
     q("reviews"),
     q("ai_feedback_logs"),
     q("tasks", "order"),
+    q("cheers"),
   ]);
   return {
     team: team.data,
@@ -52,6 +54,7 @@ export async function loadBundle(teamId: string): Promise<Bundle> {
     reviews: reviews.data ?? [],
     ai: ai.data ?? [],
     tasks: tasks.data ?? [],
+    cheers: cheers.data ?? [],
   } as Bundle;
 }
 
@@ -212,6 +215,21 @@ export function TeamDetail({
           </CardContent>
         </Card>
       </div>
+
+      {b.cheers.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>받은 응원·질문 ({b.cheers.length})</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1 text-sm">
+            {b.cheers.map((c) => (
+              <div key={c.id} className="rounded bg-muted/60 p-2">
+                {c.text} <span className="text-xs text-muted-foreground">{fmtTime(c.created_at)}</span>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

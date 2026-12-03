@@ -138,11 +138,30 @@ function Cheers() {
   );
 }
 
+/** 우리 팀이 다른 팀에게서 받은 응원·질문 (이름 없이 글만) */
+function ReceivedCheers() {
+  const { me } = useMe();
+  const { rows } = useTeamTable<{ id: string; text: string; created_at: string }>("cheers", me?.team.id, { order: "created_at", ascending: false });
+  if (!rows.length) return null;
+  return (
+    <Section title={`우리 팀이 받은 응원·질문 (${rows.length})`}>
+      <ul className="space-y-1.5">
+        {rows.map((c) => (
+          <li key={c.id} className="rounded-md bg-muted p-2">
+            {c.text}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 export function Present() {
   return (
     <div className="space-y-6">
       <StageHeader stage="present" />
       <Cheers />
+      <ReceivedCheers />
       <Section title="발표 자료" desc="16:9, 한 장에 글 5줄 이하. 발표는 약 4분이에요.">
         <SlideEditor />
       </Section>
