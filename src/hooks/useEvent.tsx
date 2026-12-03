@@ -42,20 +42,30 @@ export function EventProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!event?.id) return;
+    const id = event.id;
+    // 같은 내용이면 다시 그리지 않는다 (5초 폴링이 화면을 흔들지 않게)
+    const apply = (row: EventRow) => setEvent((prev) => (prev && JSON.stringify(prev) === JSON.stringify(row) ? prev : row));
     const ch = supabase
-      .channel(`event:${event.id}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "events", filter: `id=eq.${event.id}` }, (p) =>
-        setEvent(p.new as EventRow),
-      )
+      .channel(`event:${id}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "events", filter: `id=eq.${id}` }, (p) => apply(p.new as EventRow))
       .subscribe();
-    // 탭이 잠들었다 깨어나면 한 번 다시 읽는다 (Realtime 끊김 대비)
-    const onVis = () => document.visibilityState === "visible" && load();
+    // Realtime 보조: 38명이 한꺼번에 다시 구독하는 순간(단계 전환 직후)에는 변경 알림을 놓칠 수 있어서
+    // 5초마다 행사 행을 직접 다시 읽는다. 단계·타이머·발표 동기화가 늦어도 5초 안에 맞춰진다.
+    const poll = async () => {
+      if (document.visibilityState !== "visible") return;
+      const { data } = await supabase.from("events").select("*").eq("id", id).maybeSingle();
+      if (data) apply(data as EventRow);
+    };
+    const timer = setInterval(poll, 5000);
+    // 탭이 잠들었다 깨어나면 바로 다시 읽는다
+    const onVis = () => document.visibilityState === "visible" && poll();
     document.addEventListener("visibilitychange", onVis);
     return () => {
       supabase.removeChannel(ch);
+      clearInterval(timer);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [event?.id, load]);
+  }, [event?.id]);
 
   return <EventCtx.Provider value={{ event, schools, loading, error, reload: load }}>{children}</EventCtx.Provider>;
 }

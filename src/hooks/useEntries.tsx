@@ -66,8 +66,27 @@ export function EntriesProvider({ stage, children }: { stage: string; children: 
         if (status === "SUBSCRIBED") await ch.track({ pid, name: pname, field: null });
       });
     chRef.current = ch;
+    // Realtime 보조: 팀원이 저장한 글을 놓쳐도 10초 안에 받아 온다 (단계 전환 직후 구독 지연 대비)
+    const poll = setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      const { data } = await supabase.from("entries").select("*").eq("team_id", teamId).eq("stage", stage);
+      if (!alive || !data) return;
+      setEntries((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        for (const e of data as Entry[]) {
+          const old = prev[e.field_key];
+          if (!old || old.updated_at !== e.updated_at) {
+            next[e.field_key] = e;
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }, 10000);
     return () => {
       alive = false;
+      clearInterval(poll);
       supabase.removeChannel(ch);
       chRef.current = null;
     };
