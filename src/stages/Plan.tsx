@@ -11,7 +11,7 @@ import { useEntries } from "@/hooks/useEntries";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
 import { STAGE_MAP } from "@/lib/stages";
-import { supabase } from "@/lib/supabase";
+import { run, supabase } from "@/lib/supabase";
 import { Section, StageHeader } from "./ui";
 
 export type Check = { id: string; order: number; text: string; passed: boolean | null; checked_at: string | null };
@@ -41,7 +41,7 @@ function InsightLine() {
 
 export function AcceptanceChecks() {
   const { me } = useMe();
-  const { rows } = useTeamTable<Check>("acceptance_checks", me?.team.id, { order: "order" });
+  const { rows, reload } = useTeamTable<Check>("acceptance_checks", me?.team.id, { order: "order" });
   return (
     <div className="space-y-2">
       {rows.map((c, i) => (
@@ -50,16 +50,16 @@ export function AcceptanceChecks() {
           <Input
             defaultValue={c.text}
             placeholder="○○하면 ○○가 보인다"
-            onBlur={(e) => e.target.value !== c.text && supabase.from("acceptance_checks").update({ text: e.target.value }).eq("id", c.id)}
+            onBlur={(e) => e.target.value !== c.text && run(supabase.from("acceptance_checks").update({ text: e.target.value }).eq("id", c.id), reload)}
           />
-          <Button size="icon" variant="ghost" aria-label="지우기" onClick={() => supabase.from("acceptance_checks").delete().eq("id", c.id)}>
+          <Button size="icon" variant="ghost" aria-label="지우기" onClick={() => run(supabase.from("acceptance_checks").delete().eq("id", c.id), reload)}>
             <Trash2 />
           </Button>
         </div>
       ))}
       <Button
         variant="outline"
-        onClick={() => supabase.from("acceptance_checks").insert({ team_id: me!.team.id, order: rows.length, text: "" })}
+        onClick={() => run(supabase.from("acceptance_checks").insert({ team_id: me!.team.id, order: rows.length, text: "" }), reload)}
       >
         <Plus /> 확인 기준 추가
       </Button>

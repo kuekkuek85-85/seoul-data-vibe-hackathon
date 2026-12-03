@@ -7,7 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
 import { STAGE_MAP } from "@/lib/stages";
-import { supabase } from "@/lib/supabase";
+import { run, supabase } from "@/lib/supabase";
+import { toast } from "sonner";
 import { ResultUrl } from "./Build";
 import type { Check } from "./Plan";
 import { Section, StageHeader } from "./ui";
@@ -24,15 +25,15 @@ const BUG_FIELDS: { key: keyof Bug; label: string; multiline?: boolean }[] = [
 
 function BugCards() {
   const { me } = useMe();
-  const { rows } = useTeamTable<Bug>("bug_cards", me?.team.id);
-  const upd = (id: string, patch: Partial<Bug>) => supabase.from("bug_cards").update(patch).eq("id", id);
+  const { rows, reload } = useTeamTable<Bug>("bug_cards", me?.team.id);
+  const upd = (id: string, patch: Partial<Bug>) => run(supabase.from("bug_cards").update(patch).eq("id", id));
   return (
     <div className="space-y-3">
       {rows.map((b, i) => (
         <div key={b.id} className="space-y-2 rounded-md border p-3">
           <div className="flex items-center justify-between">
             <b>버그 카드 {i + 1}</b>
-            <Button size="icon" variant="ghost" onClick={() => supabase.from("bug_cards").delete().eq("id", b.id)} aria-label="지우기">
+            <Button size="icon" variant="ghost" onClick={() => run(supabase.from("bug_cards").delete().eq("id", b.id), reload)} aria-label="지우기">
               <Trash2 />
             </Button>
           </div>
@@ -50,7 +51,7 @@ function BugCards() {
           </div>
         </div>
       ))}
-      <Button variant="outline" onClick={() => supabase.from("bug_cards").insert({ team_id: me!.team.id, symptom: "" })}>
+      <Button variant="outline" onClick={() => run(supabase.from("bug_cards").insert({ team_id: me!.team.id, symptom: "" }), reload)}>
         <Plus /> 버그 카드 추가
       </Button>
     </div>
@@ -59,10 +60,13 @@ function BugCards() {
 
 function CheckRun() {
   const { me } = useMe();
-  const { rows } = useTeamTable<Check>("acceptance_checks", me?.team.id, { order: "order" });
+  const { rows, reload } = useTeamTable<Check>("acceptance_checks", me?.team.id, { order: "order" });
   const set = (c: Check, passed: boolean) =>
-    supabase.from("acceptance_checks").update({ passed, checked_at: new Date().toISOString() }).eq("id", c.id);
-  const toBug = (c: Check) => supabase.from("bug_cards").insert({ team_id: me!.team.id, symptom: `확인 기준 실패: ${c.text}`, from_check: c.id });
+    run(supabase.from("acceptance_checks").update({ passed, checked_at: new Date().toISOString() }).eq("id", c.id), reload);
+  const toBug = (c: Check) =>
+    run(supabase.from("bug_cards").insert({ team_id: me!.team.id, symptom: `확인 기준 실패: ${c.text}`, from_check: c.id }), () =>
+      toast.success("버그 카드를 만들었어요. 아래에서 채워 주세요."),
+    );
   const passed = rows.filter((c) => c.passed).length;
   return (
     <div className="space-y-2">

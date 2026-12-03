@@ -3,7 +3,7 @@ import { ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { publicUrl, supabase } from "@/lib/supabase";
+import { publicUrl, run, supabase } from "@/lib/supabase";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
 
@@ -16,7 +16,7 @@ export const imageUrl = (r: ChartRow) => publicUrl(BUCKET[r.kind], r.storage_pat
 /** 그래프·스케치·캡처 이미지 올리기 (팀 폴더에 저장, 한 줄 설명) */
 export function ImageUpload({ kind, max = 3, label }: { kind: ChartRow["kind"]; max?: number; label: string }) {
   const { me } = useMe();
-  const { rows } = useTeamTable<ChartRow>("charts", me?.team.id ?? undefined, { filter: { kind } });
+  const { rows, reload } = useTeamTable<ChartRow>("charts", me?.team.id ?? undefined, { filter: { kind } });
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,13 +32,13 @@ export function ImageUpload({ kind, max = 3, label }: { kind: ChartRow["kind"]; 
       setBusy(false);
       return toast.error("올리지 못했어요. 다시 해 볼까요?");
     }
-    await supabase.from("charts").insert({ team_id: me.team.id, kind, storage_path: path, caption: "" });
+    await run(supabase.from("charts").insert({ team_id: me.team.id, kind, storage_path: path, caption: "" }), reload);
     setBusy(false);
   };
 
   const remove = async (r: ChartRow) => {
     await supabase.storage.from(BUCKET[kind]).remove([r.storage_path]);
-    await supabase.from("charts").delete().eq("id", r.id);
+    await run(supabase.from("charts").delete().eq("id", r.id), reload);
   };
 
   return (
@@ -70,7 +70,7 @@ export function ImageUpload({ kind, max = 3, label }: { kind: ChartRow["kind"]; 
               <Input
                 defaultValue={r.caption ?? ""}
                 placeholder="한 줄 설명"
-                onBlur={(e) => supabase.from("charts").update({ caption: e.target.value }).eq("id", r.id)}
+                onBlur={(e) => run(supabase.from("charts").update({ caption: e.target.value }).eq("id", r.id))}
               />
               <Button size="icon" variant="ghost" onClick={() => remove(r)} aria-label="지우기">
                 <Trash2 />

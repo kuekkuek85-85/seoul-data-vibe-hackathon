@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { toast } from "sonner";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -34,6 +35,22 @@ export async function callFn<T = unknown>(name: string, body: Record<string, unk
     throw new Error(msg);
   }
   return data as T;
+}
+
+/**
+ * DB 쓰기를 실제로 실행한다.
+ * supabase 쿼리는 await(또는 then)해야 요청이 나간다. onClick에서 쿼리만 만들고 두면 아무것도 저장되지 않는다.
+ * 실패하면 학생에게 알려 주고, 성공하면 after(목록 다시 읽기 등)를 부른다.
+ */
+export async function run(q: PromiseLike<{ error: { message: string } | null }>, after?: () => unknown): Promise<boolean> {
+  const { error } = await q;
+  if (error) {
+    console.error("[db]", error.message);
+    toast.error("저장하지 못했어요. 다시 해 볼까요?");
+    return false;
+  }
+  if (after) await after();
+  return true;
 }
 
 export function publicUrl(bucket: string, path: string) {

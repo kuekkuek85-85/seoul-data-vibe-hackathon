@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useEvent } from "@/hooks/useEvent";
 import type { useAdminData } from "@/hooks/useAdminData";
 import { decodeKorean } from "@/lib/csv";
-import { callFn, supabase } from "@/lib/supabase";
+import { callFn, run, supabase } from "@/lib/supabase";
 import type { School } from "@/lib/types";
 import { fmtTime } from "@/lib/utils";
 
@@ -151,7 +151,7 @@ export function Roster({ data, schools }: { data: Data; schools: School[] }) {
                 <Input
                   defaultValue={t.name}
                   className="h-9"
-                  onBlur={(e) => e.target.value !== t.name && supabase.from("teams").update({ name: e.target.value }).eq("id", t.id)}
+                  onBlur={(e) => e.target.value !== t.name && run(supabase.from("teams").update({ name: e.target.value }).eq("id", t.id), data.teams.reload)}
                   aria-label="팀 이름"
                 />
                 {t.is_mixed && <span className="whitespace-nowrap text-xs text-accent">연합팀</span>}

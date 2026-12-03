@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Lock, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -114,6 +114,16 @@ function StudentShell() {
   useEffect(() => {
     if (surveyGate) setViewing("checkin");
   }, [surveyGate, viewing]);
+  // 설문을 내고 잠금이 풀리면 지금 진행 중인 단계로 바로 보낸다
+  const wasGated = useRef(surveyGate);
+  useEffect(() => {
+    if (wasGated.current && !surveyGate) setViewing(current);
+    wasGated.current = surveyGate;
+  }, [surveyGate, current]);
+  // 단계를 옮기면 화면 맨 위부터 보이게
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [viewing]);
 
   if (!event || !me) return null;
   const opened = surveyGate ? new Set<string>(["checkin"]) : new Set(event.opened_stages ?? [current]);

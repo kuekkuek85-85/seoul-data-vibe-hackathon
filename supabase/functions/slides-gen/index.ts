@@ -59,7 +59,9 @@ Deno.serve(async (req) => {
     const aiSlots = ((r.data as { slots?: Record<string, unknown> }).slots ?? {}) as Record<string, unknown>;
 
     // 자동 슬롯은 서버가 채운다 (실명은 여기서만 들어간다)
-    const { data: members } = await db.from("participants").select("name").eq("team_id", ctx.teamId).order("role", { ascending: false });
+    // 대표가 먼저, 나머지는 이름 순 ('대표'/'팀원' 글자 순 정렬은 팀원이 먼저 와서 쓰지 않는다)
+    const { data: rawMembers } = await db.from("participants").select("name, role").eq("team_id", ctx.teamId).order("name");
+    const members = [...(rawMembers ?? [])].sort((a, b) => Number(b.role === "대표") - Number(a.role === "대표"));
     const filled: Record<string, unknown> = {
       ...aiSlots,
       team_name: `${team?.code ?? ""} ${team?.name ?? ""}`.trim(),

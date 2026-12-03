@@ -11,7 +11,7 @@ import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
 import { STAGE_MAP } from "@/lib/stages";
-import { callFn, supabase } from "@/lib/supabase";
+import { callFn, run, supabase } from "@/lib/supabase";
 import type { Feedback } from "@/lib/types";
 import { TeamRoles } from "./Morning";
 import { Section, StageHeader } from "./ui";
@@ -39,7 +39,7 @@ export function TaskEditor() {
     }
   };
 
-  const upd = (id: string, patch: Partial<Task>) => supabase.from("tasks").update(patch).eq("id", id);
+  const upd = (id: string, patch: Partial<Task>) => run(supabase.from("tasks").update(patch).eq("id", id));
   const move = async (i: number, d: -1 | 1) => {
     const a = rows[i];
     const b = rows[i + d];
@@ -54,7 +54,7 @@ export function TaskEditor() {
         <Button onClick={generate} disabled={busy || !event?.ai_enabled} variant="secondary">
           <Sparkles /> {busy ? "만드는 중..." : rows.length ? "기획서로 다시 만들기" : "기획서로 태스크 만들기"}
         </Button>
-        <Button variant="outline" onClick={() => supabase.from("tasks").insert({ team_id: me!.team.id, order: rows.length, title: "" })}>
+        <Button variant="outline" onClick={() => run(supabase.from("tasks").insert({ team_id: me!.team.id, order: rows.length, title: "" }), reload)}>
           <Plus /> 직접 추가
         </Button>
       </div>
@@ -69,7 +69,7 @@ export function TaskEditor() {
             <Button size="icon" variant="ghost" onClick={() => move(i, 1)} aria-label="아래로">
               <ArrowDown />
             </Button>
-            <Button size="icon" variant="ghost" onClick={() => supabase.from("tasks").delete().eq("id", t.id)} aria-label="지우기">
+            <Button size="icon" variant="ghost" onClick={() => run(supabase.from("tasks").delete().eq("id", t.id), reload)} aria-label="지우기">
               <Trash2 />
             </Button>
           </div>

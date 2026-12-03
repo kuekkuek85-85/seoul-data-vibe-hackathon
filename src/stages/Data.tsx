@@ -13,7 +13,7 @@ import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
 import { parseCsvFile, decodeKorean, toNum, type ParsedCsv } from "@/lib/csv";
 import { DATA_SITES, STAGE_MAP } from "@/lib/stages";
-import { supabase } from "@/lib/supabase";
+import { run, supabase } from "@/lib/supabase";
 import Papa from "papaparse";
 import { Section, StageHeader } from "./ui";
 
@@ -34,12 +34,12 @@ type Chart = { id: string; kind: string };
 // ---------- (1) 출처 카드 ----------
 function SourceCards() {
   const { me } = useMe();
-  const { rows } = useTeamTable<Source>("data_sources", me?.team.id);
+  const { rows, reload } = useTeamTable<Source>("data_sources", me?.team.id);
   const [stuck, setStuck] = useState(false);
 
-  const add = () => supabase.from("data_sources").insert({ team_id: me!.team.id, title: "" });
-  const upd = (id: string, patch: Partial<Source>) => supabase.from("data_sources").update(patch).eq("id", id);
-  const del = (id: string) => supabase.from("data_sources").delete().eq("id", id);
+  const add = () => run(supabase.from("data_sources").insert({ team_id: me!.team.id, title: "" }), reload);
+  const upd = (id: string, patch: Partial<Source>) => run(supabase.from("data_sources").update(patch).eq("id", id), reload);
+  const del = (id: string) => run(supabase.from("data_sources").delete().eq("id", id), reload);
 
   const stuckChoice = async (choice: "similar" | "narrow") => {
     await supabase.rpc("log_data_stuck", { p_choice: choice });
@@ -387,8 +387,8 @@ function SimpleChart({ parsed }: { parsed: ParsedCsv | null }) {
 
 function Verifications() {
   const { me } = useMe();
-  const { rows } = useTeamTable<Verification>("verifications", me?.team.id);
-  const upd = (id: string, patch: Partial<Verification>) => supabase.from("verifications").update(patch).eq("id", id);
+  const { rows, reload } = useTeamTable<Verification>("verifications", me?.team.id);
+  const upd = (id: string, patch: Partial<Verification>) => run(supabase.from("verifications").update(patch).eq("id", id), reload);
   return (
     <div className="space-y-3">
       {rows.map((v) => (
@@ -405,14 +405,14 @@ function Verifications() {
               <Button size="sm" variant={v.matched === false ? "destructive" : "outline"} onClick={() => upd(v.id, { matched: false })}>
                 달라요
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => supabase.from("verifications").delete().eq("id", v.id)}>
+              <Button size="sm" variant="ghost" onClick={() => run(supabase.from("verifications").delete().eq("id", v.id), reload)}>
                 지우기
               </Button>
             </div>
           </div>
         </div>
       ))}
-      <Button variant="outline" onClick={() => supabase.from("verifications").insert({ team_id: me!.team.id })}>
+      <Button variant="outline" onClick={() => run(supabase.from("verifications").insert({ team_id: me!.team.id }), reload)}>
         <Plus /> 검증 추가
       </Button>
     </div>

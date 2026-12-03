@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
-import { supabase } from "@/lib/supabase";
+import { run, supabase } from "@/lib/supabase";
 import { fmtTime } from "@/lib/utils";
 import type { Task } from "./BuildPlan";
 import { Section, StageHeader } from "./ui";
@@ -24,7 +24,7 @@ const RESULTS = [
 
 function PromptLogBook() {
   const { me } = useMe();
-  const { rows } = useTeamTable<PromptLog>("prompt_logs", me?.team.id, { order: "n", ascending: false });
+  const { rows, reload } = useTeamTable<PromptLog>("prompt_logs", me?.team.id, { order: "n", ascending: false });
   const { rows: tasks } = useTeamTable<Task>("tasks", me?.team.id, { order: "order" });
   const [prompt, setPrompt] = useState("");
   const [taskId, setTaskId] = useState("");
@@ -43,7 +43,7 @@ function PromptLogBook() {
     await supabase.from("teams").update({ last_activity_at: new Date().toISOString() }).eq("id", me.team.id);
     setPrompt("");
   };
-  const upd = (id: string, patch: Partial<PromptLog>) => supabase.from("prompt_logs").update(patch).eq("id", id);
+  const upd = (id: string, patch: Partial<PromptLog>) => run(supabase.from("prompt_logs").update(patch).eq("id", id), reload);
 
   return (
     <div className="space-y-4">
@@ -88,7 +88,7 @@ function PromptLogBook() {
 
 export function TaskChecklist() {
   const { me } = useMe();
-  const { rows } = useTeamTable<Task>("tasks", me?.team.id, { order: "order" });
+  const { rows, reload } = useTeamTable<Task>("tasks", me?.team.id, { order: "order" });
   const done = rows.filter((t) => t.done).length;
   const pct = rows.length ? Math.round((done / rows.length) * 100) : 0;
   return (
@@ -103,7 +103,7 @@ export function TaskChecklist() {
         {rows.map((t, i) => (
           <li key={t.id}>
             <label className="flex items-start gap-2">
-              <input type="checkbox" className="mt-1 h-5 w-5" checked={t.done} onChange={() => supabase.from("tasks").update({ done: !t.done }).eq("id", t.id)} />
+              <input type="checkbox" className="mt-1 h-5 w-5" checked={t.done} onChange={() => run(supabase.from("tasks").update({ done: !t.done }).eq("id", t.id), reload)} />
               <span>
                 <b>
                   {i + 1}. {t.title}
@@ -119,7 +119,7 @@ export function TaskChecklist() {
 }
 
 export function ResultUrl({ final = false }: { final?: boolean }) {
-  const { me } = useMe();
+  const { me, reload: reloadMe } = useMe();
   if (!me) return null;
   const save = async (url: string) => {
     if (url && !/^https?:\/\//.test(url)) return toast.error("https:// 로 시작하는 주소를 넣어 주세요.");
@@ -145,7 +145,7 @@ export function ResultUrl({ final = false }: { final?: boolean }) {
             className="h-5 w-5"
             checked={me.team.result_url_final}
             disabled={!me.team.result_url}
-            onChange={() => supabase.from("teams").update({ result_url_final: !me.team.result_url_final }).eq("id", me.team.id)}
+            onChange={() => run(supabase.from("teams").update({ result_url_final: !me.team.result_url_final }).eq("id", me.team.id), reloadMe)}
           />
           이 주소로 최종 확정해요
         </label>

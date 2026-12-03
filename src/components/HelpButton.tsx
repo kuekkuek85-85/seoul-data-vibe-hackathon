@@ -18,7 +18,7 @@ export function HelpButton() {
   const [open, setOpen] = useState(false);
   const [cat, setCat] = useState<string>("data");
   const [memo, setMemo] = useState("");
-  const { rows } = useTeamTable<Help>("help_requests", me?.team.id ?? undefined, { order: "created_at", ascending: false });
+  const { rows, reload } = useTeamTable<Help>("help_requests", me?.team.id ?? undefined, { order: "created_at", ascending: false });
   const active = rows.filter((r) => r.status === "open" || r.status === "assigned");
 
   if (!me) return null;
@@ -32,13 +32,13 @@ export function HelpButton() {
       memo: memo.trim() || null,
     });
     if (error) return toast.error("요청을 못 보냈어요. 다시 눌러 볼까요?");
-    toast.success("요청했어요. 선생님이 곧 갈게요.");
+    toast.success("요청했어요. 선생님이 곧 갈게요."); reload();
     setMemo("");
     setOpen(false);
   };
 
   const cancel = async (id: string) => {
-    await supabase.from("help_requests").update({ status: "cancelled" }).eq("id", id);
+    await supabase.from("help_requests").update({ status: "cancelled" }).eq("id", id); reload();
   };
 
   return (
