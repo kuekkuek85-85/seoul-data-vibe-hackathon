@@ -10,7 +10,7 @@ import { useEntries } from "@/hooks/useEntries";
 import { useMe } from "@/hooks/useMe";
 import { useEvent } from "@/hooks/useEvent";
 import { useTeamTable } from "@/hooks/useTeamTable";
-import { callFn, supabase } from "@/lib/supabase";
+import { callFn, run, supabase } from "@/lib/supabase";
 import type { StageDef } from "@/lib/stages";
 import type { Feedback, StageState } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -47,7 +47,7 @@ export function WriteFirst({
   const { me } = useMe();
   const { event } = useEvent();
   const { value, loaded, flushAll } = useEntries();
-  const { state } = useStageState(def.key);
+  const { state, reload: reloadState } = useStageState(def.key);
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [blockedMsg, setBlockedMsg] = useState<string | null>(null);
@@ -78,7 +78,7 @@ export function WriteFirst({
   const toggle = async (i: number) => {
     const next = { ...checks, [i]: !checks[i] };
     setChecks(next);
-    await supabase.rpc("set_stage_state", { p_stage: def.key, p_status: done ? "done" : "in_progress", p_self_checks: next });
+    await run(supabase.rpc("set_stage_state", { p_stage: def.key, p_status: done ? "done" : "in_progress", p_self_checks: next }), reloadState);
   };
 
   const askAi = async () => {
@@ -100,7 +100,7 @@ export function WriteFirst({
   };
 
   const finish = async () => {
-    await supabase.rpc("set_stage_state", { p_stage: def.key, p_status: done ? "in_progress" : "done", p_self_checks: checks });
+    if (!(await run(supabase.rpc("set_stage_state", { p_stage: def.key, p_status: done ? "in_progress" : "done", p_self_checks: checks }), reloadState))) return;
     if (!done) toast.success("좋아요, 이 단계 끝! 다음 단계가 열리면 바로 넘어가요.");
   };
 
@@ -271,7 +271,7 @@ function MentorFeedbackLog({ stage, teamId, needed }: { stage: string; teamId?: 
 
 /** 완료 버튼만 있는 간단한 단계용 */
 export function SimpleDone({ stage, ready = true, missing = [] as string[] }: { stage: string; ready?: boolean; missing?: string[] }) {
-  const { state } = useStageState(stage);
+  const { state, reload } = useStageState(stage);
   const done = state?.status === "done";
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -279,7 +279,7 @@ export function SimpleDone({ stage, ready = true, missing = [] as string[] }: { 
         size="lg"
         variant={done ? "outline" : "default"}
         disabled={!done && !ready}
-        onClick={() => supabase.rpc("set_stage_state", { p_stage: stage, p_status: done ? "in_progress" : "done" })}
+        onClick={() => run(supabase.rpc("set_stage_state", { p_stage: stage, p_status: done ? "in_progress" : "done" }), reload)}
       >
         <CheckCircle2 /> {done ? "완료 취소" : "이 단계 완료"}
       </Button>

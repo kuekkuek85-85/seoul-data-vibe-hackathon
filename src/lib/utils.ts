@@ -10,6 +10,14 @@ export function noDash(s: string) {
   return s.replace(/[—–]/g, "-");
 }
 
+/** 받침에 따라 을/를을 붙인다. 예) "밤길 등대" -> "밤길 등대를", "앱" -> "앱을" */
+export function withEulReul(word: string) {
+  const w = word.trim();
+  const last = w.charCodeAt(w.length - 1);
+  if (last >= 0xac00 && last <= 0xd7a3) return `${w}${(last - 0xac00) % 28 === 0 ? "를" : "을"}`;
+  return `${w}을(를)`;
+}
+
 export function fmtTime(iso?: string | null) {
   if (!iso) return "-";
   return new Date(iso).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });

@@ -45,7 +45,7 @@ export function MeProvider({ children }: { children: ReactNode }) {
         setMe((m) => (m ? { ...m, team: { ...m.team, ...(p.new as Me["team"]) } } : m)),
       )
       .subscribe();
-    const ping = setInterval(() => supabase.rpc("touch_active"), 60_000);
+    const ping = setInterval(() => void supabase.rpc("touch_active").then(() => undefined), 60_000);
     return () => {
       supabase.removeChannel(ch);
       clearInterval(ping);

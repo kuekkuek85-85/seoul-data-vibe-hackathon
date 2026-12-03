@@ -13,6 +13,7 @@ import { useTeamTable } from "@/hooks/useTeamTable";
 import { STAGE_MAP } from "@/lib/stages";
 import { callFn, run, supabase } from "@/lib/supabase";
 import type { Feedback } from "@/lib/types";
+import { withEulReul } from "@/lib/utils";
 import { TeamRoles } from "./Morning";
 import { Section, StageHeader } from "./ui";
 
@@ -106,7 +107,7 @@ function FirstPrompt() {
     if (value("first_prompt").trim() && !confirm("지금 쓴 첫 프롬프트를 새로 조립한 글로 바꿀까요?")) return;
     const t = tasks[0];
     const text = [
-      `${plan["plan.app_name"] || "앱"}을 만들어 줘. ${plan["plan.one_liner"] ?? ""}`,
+      `${withEulReul(plan["plan.app_name"] || "앱")} 만들어 줘. ${plan["plan.one_liner"] ?? ""}`,
       plan["data.insight"] ? `\n[만드는 이유]\n${plan["data.insight"]}` : "",
       `\n[사용자 시나리오]\n${plan["plan.scenario_1"] ?? ""}`,
       `\n[화면]\n${plan["plan.screens"] ?? ""}`,
