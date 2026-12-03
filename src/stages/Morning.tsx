@@ -93,13 +93,14 @@ const ROLES = [
 
 /** 팀 역할 정하기 (돌아가며 바꾸기 권장) */
 export function TeamRoles() {
-  const { me } = useMe();
+  const { me, reload } = useMe();
   if (!me) return null;
   const roles = me.team.roles ?? {};
+  // 서버가 역할 하나씩 합쳐 저장한다 (팀원이 동시에 다른 역할을 골라도 덮어쓰지 않게)
   const set = async (key: string, pid: string) => {
-    const next = { ...roles, [key]: pid };
-    const { error } = await supabase.from("teams").update({ roles: next }).eq("id", me.team.id);
-    if (error) toast.error("저장 못 했어요.");
+    const { error } = await supabase.rpc("set_team_role", { p_role: key, p_participant: pid });
+    if (error) return toast.error("저장 못 했어요.");
+    await reload();
   };
   return (
     <div className="space-y-3">

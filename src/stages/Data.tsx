@@ -135,7 +135,7 @@ const QUALITY = [
 
 function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void }) {
   const { me } = useMe();
-  const { rows: datasets } = useTeamTable<Dataset>("datasets", me?.team.id);
+  const { rows: datasets, reload: reloadDatasets } = useTeamTable<Dataset>("datasets", me?.team.id);
   const { rows: sources } = useTeamTable<Source>("data_sources", me?.team.id);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [parsed, setParsed] = useState<ParsedCsv | null>(null);
@@ -192,6 +192,8 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
         .select()
         .single();
       if (e2) throw e2;
+      // 목록을 먼저 새로 읽어야 방금 올린 파일이 '지금 파일'이 된다 (안 그러면 열 설명이 이전 파일에 저장됨)
+      await reloadDatasets();
       setActiveId(data.id);
       setParsed(p);
       onParsed(p);
@@ -203,14 +205,20 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
     }
   };
 
+  // 열 설명·점검은 서버가 한 키씩 합쳐 저장한다 (연달아 저장해도 앞의 것이 사라지지 않게)
   const saveNote = async (col: string, key: "meaning" | "unit", v: string) => {
     if (!active) return;
-    const notes = { ...active.column_notes, [col]: { ...active.column_notes?.[col], [key]: v } };
-    await supabase.from("datasets").update({ column_notes: notes }).eq("id", active.id);
+    await run(supabase.rpc("set_dataset_note", { p_dataset: active.id, p_col: col, p_field: key, p_value: v }), reloadDatasets);
   };
+  // 체크박스는 화면에 먼저 반영하고(빠르게 여러 개 눌러도 바로 보이게) 서버에 한 키씩 저장
+  const [qc, setQc] = useState<Record<string, boolean>>({});
+  const qcKey = JSON.stringify(active?.quality_checks ?? {});
+  useEffect(() => setQc(JSON.parse(qcKey)), [active?.id, qcKey]);
   const toggleQ = async (k: string) => {
     if (!active) return;
-    await supabase.from("datasets").update({ quality_checks: { ...active.quality_checks, [k]: !active.quality_checks?.[k] } }).eq("id", active.id);
+    const v = !qc[k];
+    setQc((p) => ({ ...p, [k]: v }));
+    await run(supabase.rpc("set_dataset_check", { p_dataset: active.id, p_key: k, p_value: v }), reloadDatasets);
   };
 
   return (
@@ -292,7 +300,7 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
             <p className="mb-3 text-sm text-muted-foreground">열마다 무슨 뜻인지, 단위가 뭔지 직접 적어요.</p>
             <div className="space-y-2">
               {active.columns.map((c) => (
-                <div key={c.name} className="grid items-center gap-2 md:grid-cols-[180px_70px_1fr_140px]">
+                <div key={`${active.id}-${c.name}`} className="grid items-center gap-2 md:grid-cols-[180px_70px_1fr_140px]">
                   <div className="truncate font-semibold" title={c.name}>
                     {c.name}
                   </div>
@@ -310,7 +318,7 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
               {QUALITY.map((q) => (
                 <li key={q.key}>
                   <label className="flex items-center gap-2">
-                    <input type="checkbox" className="h-5 w-5" checked={!!active.quality_checks?.[q.key]} onChange={() => toggleQ(q.key)} />
+                    <input type="checkbox" className="h-5 w-5" checked={!!qc[q.key]} onChange={() => toggleQ(q.key)} />
                     {q.label}
                   </label>
                 </li>
