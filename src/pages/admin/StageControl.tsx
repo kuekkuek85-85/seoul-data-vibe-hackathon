@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play, Plus, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { TimerRing } from "@/components/Timer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,12 +18,11 @@ export async function updateEvent(id: string, patch: Partial<EventRow>) {
   if (error) toast.error(`저장 못 했어요: ${error.message}`);
 }
 
-/** 단계 열기·닫기, 타이머 (참고 레포의 '교사가 단계를 열면 모두 따라오는' 동기화) */
+/** 단계 열기·닫기 (참고 레포의 '교사가 단계를 열면 모두 따라오는' 동기화). 시간표·타이머는 쓰지 않는다. */
 export function StageControl() {
   const { event } = useEvent();
   if (!event) return null;
   const opened = new Set(event.opened_stages ?? []);
-  const dur = (k: string) => event.stage_durations?.[k] ?? 20;
 
   const openStage = (k: StageKey) => {
     const next = Array.from(new Set([...(event.opened_stages ?? []), k]));
@@ -32,7 +30,7 @@ export function StageControl() {
       current_stage: k,
       opened_stages: next,
       stage_opened_at: new Date().toISOString(),
-      timer_ends_at: new Date(Date.now() + dur(k) * 60_000).toISOString(),
+      timer_ends_at: null,
       timer_paused_remaining: null,
     });
   };
@@ -40,20 +38,6 @@ export function StageControl() {
     if (k === event.current_stage) return toast("지금 진행 중인 단계는 닫을 수 없어요. 다른 단계를 먼저 열어 주세요.");
     updateEvent(event.id, { opened_stages: (event.opened_stages ?? []).filter((x) => x !== k) });
   };
-  const remaining = () =>
-    event.timer_paused_remaining ?? (event.timer_ends_at ? Math.max(0, Math.round((new Date(event.timer_ends_at).getTime() - Date.now()) / 1000)) : 0);
-  const extend = (min: number) => {
-    if (event.timer_paused_remaining != null) return updateEvent(event.id, { timer_paused_remaining: event.timer_paused_remaining + min * 60 });
-    const base = event.timer_ends_at && new Date(event.timer_ends_at).getTime() > Date.now() ? new Date(event.timer_ends_at).getTime() : Date.now();
-    updateEvent(event.id, { timer_ends_at: new Date(base + min * 60_000).toISOString() });
-  };
-  const pause = () => updateEvent(event.id, { timer_paused_remaining: remaining(), timer_ends_at: null });
-  const resume = () =>
-    updateEvent(event.id, {
-      timer_ends_at: new Date(Date.now() + (event.timer_paused_remaining ?? 0) * 1000).toISOString(),
-      timer_paused_remaining: null,
-    });
-  const setDur = (k: string, v: number) => updateEvent(event.id, { stage_durations: { ...event.stage_durations, [k]: v } });
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
@@ -68,18 +52,6 @@ export function StageControl() {
               <div key={s.key} className={cn("flex flex-wrap items-center gap-3 rounded-md border p-2", isCur && "border-primary bg-primary/5")}>
                 <span className="w-8 text-center font-bold tabular">{s.no}</span>
                 <span className="min-w-[200px] flex-1 font-semibold">{s.name}</span>
-                <span className="text-sm text-muted-foreground">{s.defaultTime}</span>
-                <div className="flex items-center gap-1">
-                  <Input
-                    type="number"
-                    className="h-9 w-20"
-                    defaultValue={dur(s.key)}
-                    min={1}
-                    onBlur={(e) => Number(e.target.value) !== dur(s.key) && setDur(s.key, Number(e.target.value))}
-                    aria-label={`${s.name} 시간(분)`}
-                  />
-                  <span className="text-sm">분</span>
-                </div>
                 {isCur ? (
                   <Badge>진행 중</Badge>
                 ) : opened.has(s.key) ? (
@@ -87,9 +59,11 @@ export function StageControl() {
                 ) : (
                   <Badge variant="outline">닫힘</Badge>
                 )}
-                <Button size="sm" variant={isCur ? "outline" : "default"} onClick={() => openStage(s.key)}>
-                  {isCur ? "다시 시작" : "이 단계 열기"}
-                </Button>
+                {!isCur && (
+                  <Button size="sm" onClick={() => openStage(s.key)}>
+                    이 단계 열기
+                  </Button>
+                )}
                 {opened.has(s.key) && !isCur && (
                   <Button size="sm" variant="ghost" onClick={() => closeStage(s.key)}>
                     닫기
@@ -101,31 +75,6 @@ export function StageControl() {
         </CardContent>
       </Card>
       <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>타이머</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <TimerRing event={event} size={84} />
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => extend(5)}>
-                <Plus /> 5분
-              </Button>
-              <Button variant="outline" onClick={() => extend(1)}>
-                <Plus /> 1분
-              </Button>
-              {event.timer_paused_remaining != null ? (
-                <Button variant="accent" onClick={resume}>
-                  <Play /> 다시 시작
-                </Button>
-              ) : (
-                <Button variant="secondary" onClick={pause}>
-                  <Pause /> 일시정지
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
         <QuickSwitches event={event} />
       </div>
     </div>

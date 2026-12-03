@@ -1,11 +1,10 @@
 import { AwardsReveal } from "@/components/AwardsReveal";
 import { PresentingView } from "@/components/PresentingView";
 import { StageTransition } from "@/components/StageTransition";
-import { BigTimer } from "@/components/Timer";
 import { useEvent } from "@/hooks/useEvent";
 import { STAGE_MAP, type StageKey } from "@/lib/stages";
 
-/** 관람(프로젝터) 화면: 현재 단계, 큰 타이머, 발표 슬라이드, 시상 연출 */
+/** 관람(프로젝터) 화면: 현재 단계, 발표 슬라이드, 시상 연출 */
 export default function ScreenPage() {
   const { event, error } = useEvent();
   if (error) return <div className="p-10 text-2xl">{error}</div>;
@@ -29,7 +28,6 @@ export default function ScreenPage() {
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <div className="text-4xl font-semibold text-sky-300">{def?.no && def.no !== "-" ? `${def.no}단계` : ""}</div>
           <div className="text-7xl font-black">{def?.name ?? event.current_stage}</div>
-          <BigTimer event={event} />
           <div className="text-3xl text-slate-300">오늘 남길 것: {def?.output}</div>
         </div>
       )}

@@ -6,7 +6,7 @@ export function StageHeader({ stage, children }: { stage: StageKey; children?: R
   return (
     <div className="mb-6">
       <div className="text-sm font-semibold text-primary">
-        {d.no !== "-" ? `${d.no}단계` : "쉬는 시간"} · {d.defaultTime}
+        {d.no !== "-" ? `${d.no}단계` : "쉬는 시간"}
       </div>
       <h1 className="text-3xl font-extrabold">{d.name}</h1>
       <p className="mt-1 text-muted-foreground">오늘 남길 것: {d.output}</p>

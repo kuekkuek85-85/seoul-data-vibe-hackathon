@@ -2,7 +2,6 @@ import { SetupNotice } from "@/components/SetupNotice";
 import { useEffect, useState } from "react";
 import { LogOut, Monitor } from "lucide-react";
 import { StaffLogin } from "@/components/StaffLogin";
-import { TimerRing } from "@/components/Timer";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAdminData } from "@/hooks/useAdminData";
@@ -56,7 +55,6 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             <div className="text-xs text-muted-foreground">지금 단계</div>
             <div className="font-bold">{stageName(event?.current_stage)}</div>
           </div>
-          <TimerRing event={event} size={48} />
           {!event?.ai_enabled && <span className="rounded bg-destructive px-2 py-1 text-xs font-bold text-destructive-foreground">AI 꺼짐</span>}
           <Button variant="outline" size="sm" asChild>
             <a href="/screen" target="_blank" rel="noreferrer">

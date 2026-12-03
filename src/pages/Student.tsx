@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { HelpButton } from "@/components/HelpButton";
 import { StageTransition } from "@/components/StageTransition";
-import { TimerRing } from "@/components/Timer";
 import { PresentingView } from "@/components/PresentingView";
 import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
@@ -146,7 +145,6 @@ function StudentShell() {
               <div className="text-xs text-muted-foreground">지금 단계</div>
               <div className="font-bold">{STAGE_MAP[current]?.name}</div>
             </div>
-            <TimerRing event={event} size={52} />
             <Button variant="ghost" size="icon" onClick={leave} aria-label="나가기" title="나가기">
               <LogOut />
             </Button>
