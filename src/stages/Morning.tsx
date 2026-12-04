@@ -92,7 +92,7 @@ const ROLES = [
   { key: "recorder", label: "기록 담당", desc: "프롬프트 기록장을 채워요" },
 ];
 
-/** 팀 역할 정하기 (돌아가며 바꾸기 권장) */
+/** 팀 역할 정하기 (돌아가며 바꾸기 권장). 구현 계획 단계에서 쓴다. */
 export function TeamRoles() {
   const { me, reload } = useMe();
   if (!me) return null;
@@ -119,17 +119,6 @@ export function TeamRoles() {
           <span className="text-sm text-muted-foreground">{r.desc}</span>
         </div>
       ))}
-    </div>
-  );
-}
-
-export function Lunch() {
-  return (
-    <div className="space-y-6">
-      <StageHeader stage="lunch" />
-      <Section title="팀 역할 정하기" desc="오후에 돌아가며 바꿔도 좋아요.">
-        <TeamRoles />
-      </Section>
     </div>
   );
 }

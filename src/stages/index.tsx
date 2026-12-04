@@ -1,6 +1,6 @@
 import type { StageKey } from "@/lib/stages";
 import { Checkin } from "./Checkin";
-import { Lunch, MorningData, MorningLovable } from "./Morning";
+import { MorningData, MorningLovable } from "./Morning";
 import { Idea } from "./Idea";
 import { Data } from "./Data";
 import { Plan } from "./Plan";
@@ -14,7 +14,6 @@ const MAP: Record<StageKey, () => JSX.Element | null> = {
   checkin: Checkin,
   morning_data: MorningData,
   morning_lovable: MorningLovable,
-  lunch: Lunch,
   idea: Idea,
   data: Data,
   plan: Plan,

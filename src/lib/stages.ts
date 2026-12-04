@@ -1,7 +1,7 @@
 // 하루 흐름 (PRD 3장). 화면 이름, 필수 칸, 자기 점검 목록을 한곳에 둔다.
 
 export type StageKey =
-  | "checkin" | "morning_data" | "morning_lovable" | "lunch"
+  | "checkin" | "morning_data" | "morning_lovable"
   | "idea" | "data" | "plan" | "build_plan" | "build" | "debug" | "present" | "wrapup";
 
 export type StageDef = {
@@ -20,7 +20,6 @@ export const STAGES: StageDef[] = [
   { key: "checkin", no: "0", name: "입장·사전 설문", output: "입장, 참가 코드 확인, 사전 설문" },
   { key: "morning_data", no: "1", name: "오전 세션 1: 데이터 분석", output: "실습 메모" },
   { key: "morning_lovable", no: "2", name: "오전 세션 2: Lovable 사용법", output: "Lovable 초대 수락 확인" },
-  { key: "lunch", no: "-", name: "점심·팀 전략 회의", output: "팀 역할 정하기" },
   {
     key: "idea", no: "3", name: "아이디어 구상", output: "문제 후보, 데이터 질문",
     required: ["inconvenience", "cand1_problem", "cand1_question", "cand1_items", "final_choice", "final_reason"],
