@@ -28,7 +28,8 @@ export function Attendance({ data, schools }: { data: Data; schools: School[] })
   const { event } = useEvent();
   const [sigs, setSigs] = useState<Record<string, Sig>>({});
   const [filter, setFilter] = useState<"all" | "signed" | "unsigned">("all");
-  const [skipTest, setSkipTest] = useState(true);
+  // T99(홍길동) 테스트팀도 수업 시연에 쓰므로 기본으로 보여 준다. 인쇄에서 빼고 싶을 때만 체크
+  const [skipTest, setSkipTest] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [place, setPlace] = useState(() => localStorage.getItem(PLACE_KEY) ?? "장평중학교 2층 이룸");
 
@@ -96,7 +97,7 @@ export function Attendance({ data, schools }: { data: Data; schools: School[] })
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={skipTest} onChange={(e) => setSkipTest(e.target.checked)} />
-              {TEST_TEAM} 테스트팀 빼기
+              {TEST_TEAM} 테스트팀(홍길동) 빼기
             </label>
             <div className="ml-auto flex gap-2">
               <Button variant="outline" size="sm" onClick={load}>
