@@ -331,63 +331,106 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
 }
 
 // ---------- (3) 분석과 시각화 ----------
+type Agg = "sum" | "count" | "avg" | "raw";
+const AGG_LABEL: Record<Agg, string> = { sum: "같은 값끼리 합계", count: "같은 값끼리 개수", avg: "같은 값끼리 평균", raw: "묶지 않고 앞 60줄" };
+const TOP = 20;
+
+/** 열을 골라 바로 그려 보는 차트. 목록형 데이터(한 줄 = 시설 하나)도 볼 수 있게 가로축 값끼리 묶는다. */
 function SimpleChart({ parsed }: { parsed: ParsedCsv | null }) {
   const [x, setX] = useState("");
   const [y, setY] = useState("");
+  const [agg, setAgg] = useState<Agg>("count");
   const [kind, setKind] = useState<"bar" | "line">("bar");
-  const data = useMemo(() => {
-    if (!parsed || !x || !y) return [];
-    return parsed.rows
-      .map((r) => ({ x: r[x], y: toNum(r[y]) }))
-      .filter((d) => !Number.isNaN(d.y))
-      .slice(0, 60);
-  }, [parsed, x, y]);
-  if (!parsed) return <p className="text-sm text-muted-foreground">CSV를 올리면 열 2개를 골라 간단한 그래프를 볼 수 있어요.</p>;
+  const needY = agg !== "count";
+  const { data, groups } = useMemo(() => {
+    if (!parsed || !x || (needY && !y)) return { data: [], groups: 0 };
+    if (agg === "raw") {
+      const d = parsed.rows
+        .map((r) => ({ x: r[x], y: toNum(r[y]) }))
+        .filter((d) => !Number.isNaN(d.y))
+        .slice(0, 60);
+      return { data: d, groups: d.length };
+    }
+    const m = new Map<string, { sum: number; n: number }>();
+    for (const r of parsed.rows) {
+      const k = (r[x] ?? "").trim() || "(빈칸)";
+      const v = needY ? toNum(r[y]) : 1;
+      if (Number.isNaN(v)) continue;
+      const g = m.get(k) ?? { sum: 0, n: 0 };
+      g.sum += v;
+      g.n += 1;
+      m.set(k, g);
+    }
+    const all = [...m.entries()].map(([k, g]) => ({ x: k, y: agg === "count" ? g.n : agg === "avg" ? Math.round((g.sum / g.n) * 100) / 100 : g.sum }));
+    // 꺾은선은 가로축 순서(연도·월 등)대로, 막대는 큰 값부터
+    all.sort((a, b) => (kind === "line" ? a.x.localeCompare(b.x, "ko", { numeric: true }) : b.y - a.y));
+    return { data: all.slice(0, TOP), groups: all.length };
+  }, [parsed, x, y, agg, kind, needY]);
+  if (!parsed) return <p className="text-sm text-muted-foreground">CSV를 올리면 열을 골라 간단한 그래프를 볼 수 있어요.</p>;
   const sel = "h-10 rounded-md border bg-background px-3";
+  const yName = agg === "count" ? "개수" : `${y} ${agg === "sum" ? "합계" : agg === "avg" ? "평균" : ""}`.trim();
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <select className={sel} value={x} onChange={(e) => setX(e.target.value)}>
-          <option value="">가로축 열</option>
+        <select className={sel} value={x} onChange={(e) => setX(e.target.value)} aria-label="가로축 열">
+          <option value="">가로축 열 (예: 구, 동, 연도)</option>
           {parsed.headers.map((h) => (
             <option key={h}>{h}</option>
           ))}
         </select>
-        <select className={sel} value={y} onChange={(e) => setY(e.target.value)}>
-          <option value="">세로축 열(숫자)</option>
-          {parsed.headers.map((h) => (
-            <option key={h}>{h}</option>
+        <select className={sel} value={agg} onChange={(e) => setAgg(e.target.value as Agg)} aria-label="묶는 방법">
+          {(Object.keys(AGG_LABEL) as Agg[]).map((k) => (
+            <option key={k} value={k}>
+              {AGG_LABEL[k]}
+            </option>
           ))}
         </select>
-        <select className={sel} value={kind} onChange={(e) => setKind(e.target.value as "bar" | "line")}>
+        {needY && (
+          <select className={sel} value={y} onChange={(e) => setY(e.target.value)} aria-label="세로축 열">
+            <option value="">세로축 열 (숫자)</option>
+            {parsed.headers.map((h) => (
+              <option key={h}>{h}</option>
+            ))}
+          </select>
+        )}
+        <select className={sel} value={kind} onChange={(e) => setKind(e.target.value as "bar" | "line")} aria-label="그래프 모양">
           <option value="bar">막대</option>
           <option value="line">꺾은선</option>
         </select>
       </div>
-      {data.length > 0 && (
-        <div className="h-72 w-full rounded-md border p-2">
+      {!x || (needY && !y) ? (
+        <p className="rounded-md bg-muted p-3 text-sm">
+          {!x ? "가로축 열을 골라 주세요." : "세로축에 쓸 숫자 열을 골라 주세요."} 한 줄이 시설 하나인 목록 데이터는 '같은 값끼리 개수'로 보면 동네별로 몇 개인지 나와요.
+        </p>
+      ) : data.length === 0 ? (
+        <p className="rounded-md bg-warn/20 p-3 text-sm">그릴 숫자가 없어요. 세로축에 숫자가 들어 있는 열을 골라 주세요.</p>
+      ) : (
+        <div className="h-80 w-full rounded-md border p-2">
           <ResponsiveContainer>
             {kind === "bar" ? (
-              <BarChart data={data}>
+              <BarChart data={data} margin={{ bottom: 40 }}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="x" />
+                <XAxis dataKey="x" interval={0} angle={-35} textAnchor="end" tick={{ fontSize: 12 }} />
                 <YAxis />
                 <Tooltip />
-                <Bar dataKey="y" fill="hsl(221 83% 45%)" name={y} />
+                <Bar dataKey="y" fill="hsl(221 83% 45%)" name={yName} />
               </BarChart>
             ) : (
-              <LineChart data={data}>
+              <LineChart data={data} margin={{ bottom: 40 }}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="x" />
+                <XAxis dataKey="x" interval={0} angle={-35} textAnchor="end" tick={{ fontSize: 12 }} />
                 <YAxis />
                 <Tooltip />
-                <Line dataKey="y" stroke="hsl(221 83% 45%)" name={y} />
+                <Line dataKey="y" stroke="hsl(221 83% 45%)" name={yName} />
               </LineChart>
             )}
           </ResponsiveContainer>
         </div>
       )}
-      <p className="text-sm text-muted-foreground">마음에 드는 그래프는 화면 캡처해서 아래 '그래프 이미지'로 올려 주세요. (앞 60줄까지 그려요)</p>
+      <p className="text-sm text-muted-foreground">
+        {agg !== "raw" && groups > TOP && `값이 ${groups}가지라 ${kind === "line" ? "앞" : "큰 값부터"} ${TOP}개만 그렸어요. `}
+        마음에 드는 그래프는 화면 캡처해서 아래 '그래프 이미지'로 올려 주세요.
+      </p>
     </div>
   );
 }
@@ -452,7 +495,7 @@ export function Data() {
   return (
     <div className="space-y-6">
       <StageHeader stage="data">
-        <p className="mt-2 rounded-md bg-secondary/60 p-3 text-sm">오늘 가장 중요한 단계예요. 데이터로 문제를 확인하고, 그 결과를 앱에 넣어요.</p>
+        <p className="mt-2 rounded-md bg-secondary/60 p-3 text-sm">오늘 가장 중요한 단계예요. 데이터로 문제를 확인하고, 그 결과를 앱에 넣어요. 1~4 탭을 차례로 채우고, 마지막 '4. 인사이트' 탭 맨 아래에서 점검하고 마무리해요.</p>
       </StageHeader>
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
@@ -494,38 +537,40 @@ export function Data() {
           <Section title="인사이트와 문제 확정" desc="이 문장은 기획서 첫 줄, 발표 2장, 심사 화면에 그대로 들어가요.">
             <AutoField field="insight" label="데이터를 보니 ○○이다. 그래서 우리는 ○○를 해결한다." required rows={3} />
           </Section>
+          <div className="mt-5">
+          <WriteFirst
+            def={STAGE_MAP.data}
+            extraReady={{ ok: missing.length === 0, missing }}
+            selfCheckElsewhere={{
+              ok: qualityOk,
+              content: (
+                <div className="space-y-2 text-sm">
+                  <p className="text-muted-foreground">
+                    {datasets.length === 0 ? "CSV를 올린 뒤 '2. 살펴보기' 탭의 점검 체크리스트에서 체크해요." : "'2. 살펴보기' 탭의 점검 체크리스트에서 체크해요."}
+                  </p>
+                  <ul className="flex flex-wrap gap-2">
+                    {DATA_QUALITY.map((q) => {
+                      const ok = !!best?.quality_checks?.[q.key];
+                      return (
+                        <li key={q.key} className={cn("flex items-center gap-1 rounded-full px-3 py-1", ok ? "bg-ok text-ok-foreground" : "bg-muted text-muted-foreground")}>
+                          {ok ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />} {q.short}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {!qualityOk && (
+                    <Button size="sm" variant="outline" onClick={() => (setTab("look"), window.scrollTo({ top: 0, behavior: "smooth" }))}>
+                      살펴보기 탭으로 가기
+                    </Button>
+                  )}
+                </div>
+              ),
+            }}
+            aiLabel="AI에게 근거 질문 받기"
+          />
+          </div>
         </TabsContent>
       </Tabs>
-      <WriteFirst
-        def={STAGE_MAP.data}
-        extraReady={{ ok: missing.length === 0, missing }}
-        selfCheckElsewhere={{
-          ok: qualityOk,
-          content: (
-            <div className="space-y-2 text-sm">
-              <p className="text-muted-foreground">
-                {datasets.length === 0 ? "CSV를 올린 뒤 '2. 살펴보기' 탭의 점검 체크리스트에서 체크해요." : "'2. 살펴보기' 탭의 점검 체크리스트에서 체크해요."}
-              </p>
-              <ul className="flex flex-wrap gap-2">
-                {DATA_QUALITY.map((q) => {
-                  const ok = !!best?.quality_checks?.[q.key];
-                  return (
-                    <li key={q.key} className={cn("flex items-center gap-1 rounded-full px-3 py-1", ok ? "bg-ok text-ok-foreground" : "bg-muted text-muted-foreground")}>
-                      {ok ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />} {q.short}
-                    </li>
-                  );
-                })}
-              </ul>
-              {!qualityOk && (
-                <Button size="sm" variant="outline" onClick={() => (setTab("look"), window.scrollTo({ top: 0, behavior: "smooth" }))}>
-                  살펴보기 탭으로 가기
-                </Button>
-              )}
-            </div>
-          ),
-        }}
-        aiLabel="AI에게 근거 질문 받기"
-      />
     </div>
   );
 }

@@ -131,8 +131,7 @@ export function WriteFirst({
       <CardContent className="space-y-5">
         {(missing.length > 0 || !extraReady.ok) && (
           <p className="rounded-md bg-warn/20 p-3 text-sm">
-            여기 {missing.length + extraReady.missing.length}칸만 더 채우면 돼요.
-            {extraReady.missing.length > 0 && <> ({extraReady.missing.join(", ")})</>}
+            아직 남은 것: {[...(missing.length > 0 ? [`필수 칸(*) ${missing.length}개`] : []), ...extraReady.missing].join(", ")}
           </p>
         )}
 
