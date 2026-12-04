@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     // 자동 슬롯은 서버가 채운다. 발표자는 팀이 직접 고른다(실명은 AI에 보내지 않음)
     const filled: Record<string, unknown> = {
       ...aiSlots,
-      team_name: `${team?.code ?? ""} ${team?.name ?? ""}`.trim(),
+      team_name: !team?.name || team.name === team.code ? (team?.code ?? "") : `${team.code} ${team.name}`,
       result_url: team?.result_url ?? "",
       prompt_count: (prompts ?? []).length,
     };

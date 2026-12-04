@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
 import { supabase } from "@/lib/supabase";
-import { fmtTime } from "@/lib/utils";
+import { fmtTime, teamLabel } from "@/lib/utils";
 import { Section, StageHeader } from "./ui";
 
 /** 설문 링크의 {code} 자리를 참가 코드로 바꾼다 (구글 설문 사전 입력 URL) */
@@ -54,7 +54,7 @@ export function Checkin() {
       <StageHeader stage="checkin" />
       <Section title="내 팀">
         <div className="text-2xl font-bold">
-          {me.team.code} {me.team.name}
+          {teamLabel(me.team)}
         </div>
         <div className="text-lg">{me.members.map((m) => `${m.name}${m.role === "대표" ? "(대표)" : ""}`).join(", ")}</div>
       </Section>

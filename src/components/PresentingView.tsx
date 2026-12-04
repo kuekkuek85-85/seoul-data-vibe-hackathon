@@ -3,7 +3,7 @@ import { fmtClock, useEvent, useRemaining } from "@/hooks/useEvent";
 import { useTeamSlides } from "@/hooks/useSlides";
 import { supabase } from "@/lib/supabase";
 import { SlideView } from "./SlideView";
-import { cn } from "@/lib/utils";
+import { cn, teamLabel } from "@/lib/utils";
 
 export const QNA_SECONDS = 60;
 
@@ -29,7 +29,7 @@ export function PresentingView({ big = false }: { big?: boolean }) {
       .select("code, name")
       .eq("id", event.presenting_team_id)
       .single()
-      .then(({ data }) => setTeamName(data ? `${data.code} ${data.name}` : ""));
+      .then(({ data }) => setTeamName(data ? teamLabel(data) : ""));
   }, [event?.presenting_team_id]);
 
   if (!event?.presenting_team_id) return null;

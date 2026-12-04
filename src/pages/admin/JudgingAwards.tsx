@@ -12,7 +12,7 @@ import { useTeamTable } from "@/hooks/useTeamTable";
 import { awardCutoff, rankTeams } from "@/lib/scoring";
 import { callFn, supabase } from "@/lib/supabase";
 import type { RubricItem, School, Score, Team } from "@/lib/types";
-import { cn, downloadCsv } from "@/lib/utils";
+import { cn, downloadCsv, teamLabel } from "@/lib/utils";
 import { ScoreForm } from "../Judge";
 import { updateEvent } from "./StageControl";
 
@@ -48,7 +48,7 @@ function ScoreEntry({ judges, teams, rubric, scores }: { judges: string[]; teams
               const done = scores.some((s) => s.team_id === t.id && s.judge_name === judge && s.total != null);
               return (
                 <option key={t.id} value={t.id}>
-                  {t.code} {t.name} {judge && done ? "(채점함)" : ""}
+                  {teamLabel(t)} {judge && done ? "(채점함)" : ""}
                 </option>
               );
             })}
@@ -170,7 +170,7 @@ export function JudgingAwards({ data, schools }: { data: Data; schools: School[]
     const rows = awards.flatMap((a) =>
       membersOf(a.team_id).map((m) => ({
         상: a.award_name || "수상",
-        팀: `${team(a.team_id)?.code} ${team(a.team_id)?.name}`,
+        팀: teamLabel(team(a.team_id)),
         학교: m.school,
         학번: m.student_no,
         이름: m.name,
@@ -260,7 +260,7 @@ export function JudgingAwards({ data, schools }: { data: Data; schools: School[]
                   >
                     <td className="p-2 tabular">{i + 1}</td>
                     <td className="p-2 font-semibold">
-                      {team(r.teamId)?.code} {team(r.teamId)?.name}
+                      {teamLabel(team(r.teamId))}
                     </td>
                     <td className="p-2 text-right font-bold tabular">{r.avg?.toFixed(1) ?? "-"}</td>
                     {r.perItem.map((v, k) => (
@@ -321,7 +321,7 @@ export function JudgingAwards({ data, schools }: { data: Data; schools: School[]
                 <div key={r.teamId} className="rounded-xl border p-4">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <b className="text-lg">
-                      {t?.code} {t?.name}
+                      {teamLabel(t)}
                     </b>
                     <span className="text-sm text-muted-foreground">
                       {membersOf(r.teamId)

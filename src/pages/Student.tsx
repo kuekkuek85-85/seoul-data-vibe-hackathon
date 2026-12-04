@@ -15,7 +15,7 @@ import { EntriesProvider } from "@/hooks/useEntries";
 import { useTeamTable } from "@/hooks/useTeamTable";
 import { STAGES, STAGE_MAP, type StageKey } from "@/lib/stages";
 import type { StageState } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, teamLabel } from "@/lib/utils";
 import { StageBody } from "@/stages";
 
 export default function StudentPage() {
@@ -149,7 +149,7 @@ function StudentShell() {
             <div className="min-w-0">
               <div className="truncate text-xs text-dm-200">{event.name}</div>
               <div className="truncate text-lg font-bold">
-                {me.team.code} {me.team.name}
+                {teamLabel(me.team)}
                 <span className="ml-2 text-base font-normal text-dm-200">{me.members.map((m) => m.name).join(", ")}</span>
               </div>
             </div>

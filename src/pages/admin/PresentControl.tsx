@@ -13,7 +13,7 @@ import { useEvent } from "@/hooks/useEvent";
 import { useTeamSlides } from "@/hooks/useSlides";
 import { supabase } from "@/lib/supabase";
 import type { SlideTemplate, Team } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, teamLabel } from "@/lib/utils";
 import { updateEvent } from "./StageControl";
 
 /** 발표 순서 정하기 + 발표 진행 (모든 화면이 같은 장을 따라옴) */
@@ -77,7 +77,7 @@ export function PresentControl({ teams, members = {} }: { teams: Team[]; members
               <span className="w-6 text-center text-sm tabular">{i + 1}</span>
               <span className="flex min-w-0 flex-1 flex-col leading-tight sm:flex-row sm:items-baseline sm:gap-2">
                 <span className="shrink-0 text-sm font-semibold">
-                  {team(id)?.code} {team(id)?.name}
+                  {teamLabel(team(id))}
                 </span>
                 <span className="truncate text-xs text-muted-foreground" title={(members[id] ?? []).map((m) => m.name).join(", ")}>
                   {(members[id] ?? []).map((m) => m.name).join(", ") || "팀원 없음"}

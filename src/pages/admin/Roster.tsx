@@ -18,14 +18,16 @@ const pick = (r: Record<string, string>, ...keys: string[]) => {
   for (const k of keys) if (r[k] != null && String(r[k]).trim()) return String(r[k]).trim();
   return "";
 };
+/** "동대문01"은 그대로, 숫자만("5")이나 "T5"는 예전 형식 T05로 */
 const teamCode = (v: string) => {
-  const n = v.replace(/[^0-9]/g, "");
-  return n ? `T${n.padStart(2, "0")}` : v.toUpperCase();
+  const t = v.trim();
+  const m = t.match(/^[Tt]?(\d+)$/);
+  return m ? `T${m[1].padStart(2, "0")}` : t;
 };
 
 /**
  * 명단 CSV 가져오기: 학교, 학번, 이름, 휴대폰, 팀, 역할 (+ 선택: 팀이름)
- * - 팀이 없으면 만든다(T01-T18). 여러 학교가 섞인 팀은 연합팀 표시.
+ * - 팀이 없으면 만든다(예: 동대문01, 장평중화01). 여러 학교가 섞인 팀은 연합팀 표시.
  * - 참가 코드(P01-P38)는 비어 있는 사람에게만 팀 순서대로 붙인다.
  */
 async function importRoster(text: string, eventId: string, schools: School[]) {
@@ -126,7 +128,7 @@ export function Roster({ data, schools }: { data: Data; schools: School[] }) {
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            CSV 열: <b>학교, 학번, 이름, 휴대폰, 팀, 역할</b> (선택: 팀이름). 팀은 "T05" 또는 "5". 역할은 "대표" 또는 "팀원". 같은 학교+학번은 덮어써요. 엑셀에서 저장한 EUC-KR 파일도 괜찮아요.
+            CSV 열: <b>학교, 학번, 이름, 휴대폰, 팀, 역할</b> (선택: 팀이름). 팀은 "동대문01"처럼 학교+번호로 적어요(숫자만 쓰면 "T05"가 돼요). 역할은 "대표" 또는 "팀원". 같은 학교+학번은 덮어써요. 엑셀에서 저장한 EUC-KR 파일도 괜찮아요.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button asChild disabled={busy}>

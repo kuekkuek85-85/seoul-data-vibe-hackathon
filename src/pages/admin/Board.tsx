@@ -9,7 +9,7 @@ import type { HelpRow, useAdminData } from "@/hooks/useAdminData";
 import { STAGES, helpLabel, stageName } from "@/lib/stages";
 import { supabase } from "@/lib/supabase";
 import type { School, Team } from "@/lib/types";
-import { cn, fmtTime, minutesSince } from "@/lib/utils";
+import { cn, fmtTime, minutesSince, teamLabel } from "@/lib/utils";
 
 type Data = ReturnType<typeof useAdminData>;
 const WORK_STAGES = STAGES.filter((s) => ["idea", "data", "plan", "build_plan", "build", "present"].includes(s.key));
@@ -53,7 +53,7 @@ export function Board({ data, schools, onOpenTeam }: { data: Data; schools: Scho
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="font-bold">
-                        {t.code} {t.name}
+                        {teamLabel(t)}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {t.is_mixed ? "연합팀" : schoolName(t.school_id)} · {members.map((m) => m.name).join(", ")}
@@ -133,7 +133,7 @@ export function HelpQueue({ data }: { data: Data }) {
                 <Badge>{helpLabel(h.category)}</Badge>
                 <div className="min-w-[180px] flex-1">
                   <div className="font-bold">
-                    {t?.code} {t?.name} {who && <span className="font-normal text-muted-foreground">· {who}</span>}
+                    {teamLabel(t)} {who && <span className="font-normal text-muted-foreground">· {who}</span>}
                   </div>
                   <div className="text-sm">{h.memo || "(메모 없음)"}</div>
                   <div className="text-xs text-muted-foreground">

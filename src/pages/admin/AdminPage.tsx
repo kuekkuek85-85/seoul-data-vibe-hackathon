@@ -17,6 +17,7 @@ import { PresentControl, TemplateEditor } from "./PresentControl";
 import { Roster } from "./Roster";
 import { LecturePanel, SettingsPanel, StageControl, SurveyPanel } from "./StageControl";
 import { TeamDetail } from "./TeamDetail";
+import { teamLabel } from "@/lib/utils";
 
 export default function AdminPage() {
   const staff = useStaff("admin");
@@ -102,7 +103,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
                 <option value="">팀 고르기</option>
                 {data.teams.rows.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.code} {t.name}
+                    {teamLabel(t)}
                   </option>
                 ))}
               </select>

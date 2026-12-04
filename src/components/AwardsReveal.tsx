@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
 import { supabase } from "@/lib/supabase";
-import { cn } from "@/lib/utils";
+import { cn, teamLabel } from "@/lib/utils";
 
 type Award = { id: string; award_name: string; citation: string | null; order: number; team_id: string };
 type TeamLite = { id: string; code: string; name: string };
@@ -72,8 +72,7 @@ export function AwardsReveal({ big = false }: { big?: boolean }) {
               <div className="text-2xl font-bold tracking-[0.4em] text-sky-200">상 장</div>
               <div className="mt-2 text-6xl font-black text-sky-300">{last.award_name || "수상"}</div>
               <div className="mt-5 text-5xl font-black">
-                <span className="mr-3 text-sky-200/80">{teams[last.team_id]?.code}</span>
-                {teams[last.team_id]?.name}
+                {teamLabel(teams[last.team_id])}
               </div>
               <table className="mx-auto mt-6 text-3xl">
                 <tbody>
@@ -114,7 +113,7 @@ export function AwardsReveal({ big = false }: { big?: boolean }) {
           >
             <div className={cn("font-extrabold", big ? "text-xl text-sky-300" : "text-dm-700")}>{a.award_name || "수상"}</div>
             <div className={cn("font-bold", big ? "text-2xl" : "text-xl")}>
-              {teams[a.team_id]?.code} {teams[a.team_id]?.name}
+              {teamLabel(teams[a.team_id])}
             </div>
             <ul className={cn("mt-1 space-y-0.5", big ? "text-lg text-slate-300" : "text-sm text-muted-foreground")}>
               {(members[a.team_id] ?? []).map((m) => (

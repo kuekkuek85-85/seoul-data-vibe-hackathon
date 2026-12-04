@@ -44,3 +44,11 @@ export function downloadCsv(filename: string, rows: Record<string, unknown>[]) {
   a.click();
   URL.revokeObjectURL(a.href);
 }
+
+/** 팀 표시: "동대문01"처럼 코드만, 팀이 따로 이름을 지었으면 "동대문01 밤길 등대" */
+export function teamLabel(t?: { code?: string | null; name?: string | null } | null) {
+  if (!t) return "";
+  const code = (t.code ?? "").trim();
+  const name = (t.name ?? "").trim();
+  return !name || name === code ? code : `${code} ${name}`.trim();
+}

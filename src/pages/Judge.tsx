@@ -14,7 +14,7 @@ import { useTeamTable } from "@/hooks/useTeamTable";
 import { LEVELS } from "@/lib/scoring";
 import { supabase } from "@/lib/supabase";
 import type { RubricItem, Score, Team } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, teamLabel } from "@/lib/utils";
 import { TeamDetail } from "./admin/TeamDetail";
 
 /** 심사 화면 (/judge?code=...) - 학생 전화번호·학번은 볼 수 없다 (RLS) */
@@ -77,7 +77,7 @@ function Judging({ name, onLogout }: { name: string; onLogout: () => void }) {
             >
               <span className="w-5 tabular">{i + 1}</span>
               <span className="flex-1 truncate">
-                {team(id)?.code} {team(id)?.name}
+                {teamLabel(team(id))}
               </span>
               {mine(id)?.total != null && <CheckCircle2 className="h-4 w-4" />}
               {event?.presenting_team_id === id && <span className="h-2 w-2 rounded-full bg-accent" />}

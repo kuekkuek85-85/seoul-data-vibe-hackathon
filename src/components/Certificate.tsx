@@ -4,10 +4,12 @@ import { Printer, X } from "lucide-react";
 import { GateMark, WaveBand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, teamLabel } from "@/lib/utils";
 
 export type CertMember = { name: string; student_no: string; school: string; role?: string };
 export type CertData = { awardName: string; citation: string; teamCode: string; teamName: string; members: CertMember[] };
+
+const certTeam = (c: CertData) => teamLabel({ code: c.teamCode, name: c.teamName });
 
 export const DEFAULT_ISSUER = "동대문구 데이터 해커톤 운영위원회";
 
@@ -20,7 +22,7 @@ export function koreanDate(d: string | null | undefined) {
 export function certBody(c: CertData, eventName: string, person?: CertMember) {
   const cite = c.citation.trim() || "데이터를 근거로 우리 동네 문제를 풀어 내는 서비스를 만들어";
   return person
-    ? `위 학생은 ${eventName}에서 '${c.teamName}' 팀의 한 사람으로 ${cite} 우수한 성과를 거두었으므로 이 상장을 수여합니다.`
+    ? `위 학생은 ${eventName}에서 '${certTeam(c)}' 팀의 한 사람으로 ${cite} 우수한 성과를 거두었으므로 이 상장을 수여합니다.`
     : `위 팀은 ${eventName}에서 ${cite} 우수한 성과를 거두었으므로 이 상장을 수여합니다.`;
 }
 
@@ -50,12 +52,12 @@ export function CertificatePage({ c, no, eventName, date, issuer, person }: { c:
                 <InfoRow k="학교" v={person.school} />
                 <InfoRow k="학번" v={person.student_no} />
                 <InfoRow k="성명" v={person.name} strong />
-                <InfoRow k="팀" v={`${c.teamCode} ${c.teamName}`} />
+                <InfoRow k="팀" v={certTeam(c)} />
               </tbody>
             </table>
           ) : (
             <div className="text-right text-[15pt] font-bold">
-              {c.teamCode} {c.teamName}
+              {certTeam(c)}
             </div>
           )}
         </div>

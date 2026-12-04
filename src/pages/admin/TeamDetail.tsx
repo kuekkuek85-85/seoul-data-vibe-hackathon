@@ -8,7 +8,7 @@ import { STAGES, stageName } from "@/lib/stages";
 import { publicUrl, supabase } from "@/lib/supabase";
 import { AiReviewDiff } from "./AiReviewDiff";
 import { MemberContribution } from "./MemberContribution";
-import { fmtTime } from "@/lib/utils";
+import { fmtTime, teamLabel } from "@/lib/utils";
 
 type Bundle = {
   team: { id: string; code: string; name: string; result_url: string | null } | null;
@@ -89,7 +89,7 @@ export function TeamDetail({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-extrabold">
-          {b.team?.code} {b.team?.name}
+          {teamLabel(b.team)}
         </h2>
         {b.team?.result_url && (
           <Button asChild size="sm">
