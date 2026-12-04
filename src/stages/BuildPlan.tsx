@@ -14,7 +14,6 @@ import { STAGE_MAP } from "@/lib/stages";
 import { callFn, run, supabase } from "@/lib/supabase";
 import type { Feedback } from "@/lib/types";
 import { withEulReul } from "@/lib/utils";
-import { TeamRoles } from "./Morning";
 import { Section, StageHeader } from "./ui";
 
 export type Task = { id: string; order: number; title: string; detail: string | null; checks: string[]; done: boolean; ai_original: unknown };
@@ -158,9 +157,6 @@ export function BuildPlan() {
       </Section>
       <Section title="첫 프롬프트">
         <FirstPrompt />
-      </Section>
-      <Section title="팀 역할" desc="돌아가면서 바꿔 맡아요.">
-        <TeamRoles />
       </Section>
       <WriteFirst def={STAGE_MAP.build_plan} extraReady={{ ok: missing.length === 0, missing }} />
     </div>
