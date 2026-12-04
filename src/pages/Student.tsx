@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GateMark, WaveBand } from "@/components/brand";
 import { HelpButton } from "@/components/HelpButton";
 import { StageTransition } from "@/components/StageTransition";
 import { PresentingView } from "@/components/PresentingView";
@@ -19,6 +20,11 @@ import { StageBody } from "@/stages";
 
 export default function StudentPage() {
   const { event, loading, error } = useEvent();
+  // 학생 화면만 글자를 키운다
+  useEffect(() => {
+    document.documentElement.classList.add("student-ui");
+    return () => document.documentElement.classList.remove("student-ui");
+  }, []);
   const { me, loading: meLoading } = useMe();
 
   if (loading || meLoading) return <Centered>불러오는 중이에요...</Centered>;
@@ -53,10 +59,15 @@ function JoinForm() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10 p-6">
-      <Card className="w-full max-w-md">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-dm-900 via-dm-800 to-dm-600 p-6">
+      <GateMark className="pointer-events-none absolute -bottom-6 left-1/2 h-[22rem] w-[30rem] -translate-x-1/2 text-white/[0.07]" />
+      <WaveBand className="pointer-events-none absolute inset-x-0 bottom-10 h-16 w-full text-dm-200" />
+      <Card className="relative w-full max-w-md shadow-xl">
         <CardHeader>
-          <CardDescription>{event?.name}</CardDescription>
+          <div className="mb-1 flex items-center gap-2 text-dm-700">
+            <GateMark className="h-8 w-10" />
+            <CardDescription className="text-dm-700">{event?.name}</CardDescription>
+          </div>
           <CardTitle className="text-2xl">입장하기</CardTitle>
         </CardHeader>
         <CardContent>
@@ -131,21 +142,24 @@ function StudentShell() {
   return (
     <div className="min-h-screen">
       <StageTransition stage={current} enabled={event.motion_enabled} />
-      <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur">
-        <div className="flex items-center justify-between gap-4 px-5 py-3">
-          <div className="min-w-0">
-            <div className="truncate text-xs text-muted-foreground">{event.name}</div>
-            <div className="truncate text-lg font-bold">
-              {me.team.code} {me.team.name}
-              <span className="ml-2 text-base font-normal text-muted-foreground">{me.members.map((m) => m.name).join(", ")}</span>
+      <header className="sticky top-0 z-40 bg-dm-900 text-white shadow">
+        <div className="flex items-center justify-between gap-4 px-5 py-2.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <GateMark className="h-8 w-10 shrink-0 text-dm-300" />
+            <div className="min-w-0">
+              <div className="truncate text-xs text-dm-200">{event.name}</div>
+              <div className="truncate text-lg font-bold">
+                {me.team.code} {me.team.name}
+                <span className="ml-2 text-base font-normal text-dm-200">{me.members.map((m) => m.name).join(", ")}</span>
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-5">
-            <div className="hidden text-right md:block">
-              <div className="text-xs text-muted-foreground">지금 단계</div>
+            <div className="hidden rounded-xl bg-white/10 px-3 py-1 text-right md:block">
+              <div className="text-xs text-dm-200">지금 단계</div>
               <div className="font-bold">{STAGE_MAP[current]?.name}</div>
             </div>
-            <Button variant="ghost" size="icon" onClick={leave} aria-label="나가기" title="나가기">
+            <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white" onClick={leave} aria-label="나가기" title="나가기">
               <LogOut />
             </Button>
           </div>
@@ -153,7 +167,7 @@ function StudentShell() {
       </header>
 
       <div className="flex">
-        <nav className="sticky top-[73px] hidden h-[calc(100vh-73px)] w-60 shrink-0 overflow-y-auto border-r bg-card p-3 lg:block" aria-label="단계">
+        <nav className="sticky top-[4.1rem] hidden h-[calc(100vh-4.1rem)] w-64 shrink-0 overflow-y-auto border-r bg-card p-3 lg:block" aria-label="단계">
           <ol className="space-y-1">
             {STAGES.map((s) => {
               const isOpen = opened.has(s.key);
@@ -167,11 +181,11 @@ function StudentShell() {
                       setFollowPresent(false);
                     }}
                     className={cn(
-                      "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm",
-                      viewing === s.key ? "bg-primary text-primary-foreground" : isOpen ? "hover:bg-muted" : "cursor-not-allowed text-muted-foreground/60",
+                      "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left",
+                      viewing === s.key ? "bg-dm-700 text-white shadow-sm" : isOpen ? "text-dm-900 hover:bg-dm-50" : "cursor-not-allowed text-muted-foreground/60",
                     )}
                   >
-                    <span className="w-6 shrink-0 font-bold tabular">{s.no}</span>
+                    <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular", viewing === s.key ? "bg-white text-dm-800" : "bg-dm-100 text-dm-700")}>{s.no}</span>
                     <span className="flex-1">{s.name}</span>
                     {!isOpen && <Lock className="h-3.5 w-3.5" />}
                     {st === "done" && <span className="text-xs font-bold">완료</span>}

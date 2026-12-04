@@ -1,7 +1,8 @@
 import { AutoField } from "@/components/AutoField";
 import { WriteFirst } from "@/components/WriteFirst";
 import { STAGE_MAP } from "@/lib/stages";
-import { Section, StageHeader } from "./ui";
+import { Bot, CheckSquare, PenLine } from "lucide-react";
+import { Flow, Section, StageHeader } from "./ui";
 
 function Candidate({ n, required }: { n: number; required?: boolean }) {
   return (
@@ -21,15 +22,21 @@ export function Idea() {
   return (
     <div className="space-y-6">
       <StageHeader stage="idea">
-        <p className="mt-2 rounded-md bg-secondary/60 p-3 text-sm">먼저 팀이 직접 써요. 다 쓰고 점검하면 AI가 질문을 해 줘요.</p>
+        <Flow steps={[{ icon: PenLine, title: "팀이 직접 쓰기" }, { icon: CheckSquare, title: "자기 점검" }, { icon: Bot, title: "AI 질문 받고 고치기" }]} />
       </StageHeader>
       <Section title="서울에서 불편했던 점">
         <AutoField field="inconvenience" label="우리가 겪었거나 본 불편한 점" required rows={4} />
       </Section>
-      <Section title="문제 후보와 데이터 질문" desc="후보는 1개만 써도 되고, 3개까지 쓸 수 있어요.">
+      <Section title="문제 후보와 데이터 질문" desc="1개만 써도 OK · 3개까지">
         <Candidate n={1} required />
-        <Candidate n={2} />
-        <Candidate n={3} />
+        {[2, 3].map((n) => (
+          <details key={n} className="group rounded-md border">
+            <summary className="cursor-pointer select-none p-4 font-bold text-dm-700">+ 문제 후보 {n} 쓰기 (선택)</summary>
+            <div className="px-1 pb-1">
+              <Candidate n={n} />
+            </div>
+          </details>
+        ))}
       </Section>
       <Section title="최종 선택">
         <AutoField field="final_choice" label="고른 문제 1개" required multiline={false} />

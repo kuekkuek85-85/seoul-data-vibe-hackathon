@@ -172,7 +172,7 @@ export function WriteFirst({
                 {!event?.ai_enabled
                   ? "지금은 AI가 꺼져 있어요."
                   : !aiUnlocked
-                    ? "직접 쓰기와 자기 점검을 마치면 열려요."
+                    ? "직접 쓰기 + 자기 점검 후 열려요"
                     : `이 단계에서 ${aiCount}번 썼어요 (최대 ${event?.ai_limits?.per_stage ?? 5}번)`}
               </span>
             </div>
@@ -262,8 +262,8 @@ function MentorFeedbackLog({ stage, teamId, needed }: { stage: string; teamId?: 
       <h4 className="font-bold">멘토 선생님 피드백 기록</h4>
       <p className="text-sm text-muted-foreground">
         {needed
-          ? "멘토 선생님께 기획서를 보여 드리고 확인을 받아요. 선생님이 돌아다니시니 손을 들거나 오른쪽 아래 '도움 요청 > 기획'을 눌러요."
-          : "더 받은 피드백이 있으면 계속 적어 둬요."}
+          ? "멘토 선생님께 기획서를 보여 드려요 · 손 들기 또는 '도움 요청 > 기획'"
+          : "더 받은 피드백도 적어 둬요"}
       </p>
       <div className="flex flex-wrap gap-2">
         <Input className="w-40" value={name} onChange={(e) => setName(e.target.value)} placeholder="멘토 선생님 이름" />

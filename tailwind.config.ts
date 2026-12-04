@@ -24,6 +24,8 @@ export default {
         card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },
         warn: { DEFAULT: "hsl(var(--warn))", foreground: "hsl(var(--warn-foreground))" },
         ok: { DEFAULT: "hsl(var(--ok))", foreground: "hsl(var(--ok-foreground))" },
+        // 동대문 블루 팔레트 (흥인지문 청색 ~ 청계천 물빛)
+        dm: { 950: "#071a3d", 900: "#0b2a5b", 800: "#123a7a", 700: "#1b4f9c", 600: "#2462bd", 500: "#2e74d6", 300: "#8bbcf0", 200: "#bcd8f6", 100: "#dceaf9", 50: "#eef5fd" },
       },
       borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 2px)", sm: "calc(var(--radius) - 4px)" },
     },

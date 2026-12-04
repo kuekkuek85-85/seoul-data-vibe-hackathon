@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Copy, FileUp } from "lucide-react";
+import { Bug, Camera, Copy, FileText, FileUp, Hammer, Link2, ListChecks, MousePointerClick } from "lucide-react";
 import { toast } from "sonner";
 import { ImageUpload } from "@/components/ImageUpload";
 import { WriteFirst } from "@/components/WriteFirst";
@@ -14,7 +14,7 @@ import { run, supabase } from "@/lib/supabase";
 import type { Task } from "./BuildPlan";
 import { BugCards, CheckRun } from "./Debug";
 import type { Check } from "./Plan";
-import { Section, StageHeader } from "./ui";
+import { Flow, Section, StageHeader } from "./ui";
 
 type PromptLog = { id: string; n: number; prompt: string; created_at: string };
 
@@ -101,20 +101,21 @@ function PromptExport() {
     <div className="space-y-5">
       <ol className="space-y-4">
         <li className="space-y-2">
-          <div className="font-semibold">1. 앱을 다 만들면, 아래 프롬프트를 Lovable 채팅에 붙여 넣어요.</div>
-          <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 font-sans text-sm">{EXPORT_PROMPT}</pre>
+          <div className="font-semibold">1. 다 만들면, 이 프롬프트를 Lovable에 붙여 넣어요</div>
+          <details className="rounded-md bg-muted p-3">
+            <summary className="cursor-pointer select-none text-sm text-muted-foreground">프롬프트 내용 보기</summary>
+            <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap font-sans text-sm">{EXPORT_PROMPT}</pre>
+          </details>
           <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(EXPORT_PROMPT).then(() => toast.success("복사했어요. Lovable 채팅에 붙여 넣어요."))}>
             <Copy /> 프롬프트 복사
           </Button>
         </li>
         <li className="space-y-1">
-          <div className="font-semibold">2. Lovable이 prompts.md 파일과 같은 내용의 코드 블록을 만들어 줘요.</div>
-          <p className="text-sm text-muted-foreground">
-            빠진 프롬프트가 있으면 "○번 다음에 보낸 요청이 빠졌어" 하고 한 번 더 부탁해요. 파일을 받기 어려우면 채팅의 코드 블록을 복사해 메모장에 붙여 넣고 prompts.md로 저장해요.
-          </p>
+          <div className="font-semibold">2. Lovable이 prompts.md를 만들어 줘요</div>
+          <p className="text-muted-foreground">빠진 게 있으면 "○번 다음 요청이 빠졌어"라고 다시 부탁해요</p>
         </li>
         <li className="space-y-2">
-          <div className="font-semibold">3. 파일을 올려요. (다시 올리면 새 파일로 바뀌어요)</div>
+          <div className="font-semibold">3. 파일을 올려요 <span className="font-normal text-muted-foreground">(파일 대신 붙여 넣기도 OK)</span></div>
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={() => fileRef.current?.click()} disabled={busy}>
               <FileUp /> {busy ? "올리는 중..." : "prompts.md 올리기"}
@@ -130,8 +131,7 @@ function PromptExport() {
                 e.target.value = "";
               }}
             />
-            <span className="text-sm text-muted-foreground">파일 대신 아래에 붙여 넣어도 돼요.</span>
-          </div>
+                      </div>
           <Textarea rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={PASTE_HINT} />
           <Button size="sm" variant="outline" disabled={busy || !paste.trim()} onClick={() => save(paste)}>
             붙여 넣은 내용 올리기
@@ -150,7 +150,7 @@ function PromptExport() {
             </Button>
           )}
         </div>
-        {rows.length === 0 && <p className="mt-1 text-sm text-muted-foreground">아직 올리지 않았어요. 앱을 다 만든 뒤에 올려요.</p>}
+        {rows.length === 0 && <p className="mt-1 text-muted-foreground">앱을 다 만든 뒤에 올려요</p>}
         {open && (
           <ol className="mt-3 max-h-96 space-y-2 overflow-auto">
             {rows.map((r) => (
@@ -247,9 +247,14 @@ export function Build() {
   return (
     <div className="space-y-6">
       <StageHeader stage="build">
-        <p className="mt-2 rounded-md bg-secondary/60 p-3 text-sm">
-          구현 탭에서 Lovable로 태스크를 하나씩 만들고, 다 만들면 프롬프트 기록을 한 번에 올려요. 디버깅 탭에서 확인 기준을 직접 눌러 보고, 안 되는 것은 버그 카드로 고친 뒤 결과 URL을 확정해요.
-        </p>
+        <Flow
+          steps={[
+            { icon: Hammer, title: "태스크 하나 만들기", desc: "Lovable" },
+            { icon: MousePointerClick, title: "눌러 보고 고치기", desc: "확인 기준대로" },
+            { icon: FileUp, title: "프롬프트 기록 올리기", desc: "다 만든 뒤 한 번에" },
+            { icon: Bug, title: "디버깅", desc: "버그 카드 · 결과 URL" },
+          ]}
+        />
       </StageHeader>
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
@@ -258,14 +263,14 @@ export function Build() {
         </TabsList>
         <TabsContent value="build" forceMount className="space-y-6 data-[state=inactive]:hidden">
           <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-            <Section title="프롬프트 기록 (다 만든 뒤 한 번에)" desc="Lovable에 보낸 프롬프트를 파일 하나로 뽑아 올려요.">
+            <Section title="프롬프트 기록" icon={FileText} desc="다 만든 뒤 한 번에 뽑아 올려요">
               <PromptExport />
             </Section>
-            <Section title="태스크 진행">
+            <Section title="태스크 진행" icon={ListChecks}>
               <TaskChecklist />
             </Section>
           </div>
-          <Section title="화면 캡처 (1장 이상)" desc="만든 앱 화면을 캡처해 올려요. 발표 자료에 쓸 수 있어요.">
+          <Section title="화면 캡처" icon={Camera} desc="1장 이상 · 발표 자료에 써요">
             <ImageUpload kind="capture" max={8} label="캡처" pasteable={tab === "build"} />
           </Section>
           <div className="flex justify-end">
@@ -273,13 +278,13 @@ export function Build() {
           </div>
         </TabsContent>
         <TabsContent value="debug" forceMount className="space-y-6 data-[state=inactive]:hidden">
-          <Section title="확인 기준 직접 눌러 보기" desc="기획 때 쓴 기준을 하나씩 직접 해 보고 통과·실패를 표시해요.">
+          <Section title="확인 기준 눌러 보기" icon={MousePointerClick} desc="직접 해 보고 통과 / 실패">
             <CheckRun />
           </Section>
-          <Section title="버그 카드" desc="안 되는 것을 하나씩 적고, Lovable에 고쳐 달라고 한 뒤 결과를 적어요.">
+          <Section title="버그 카드" icon={Bug} desc="안 되는 것 적기 → 고쳐 달라기 → 결과 적기">
             <BugCards />
           </Section>
-          <Section title="결과 URL" desc="Lovable 게시 주소를 넣고, 다 고쳤으면 최종 확정해요.">
+          <Section title="결과 URL" icon={Link2} desc="게시 주소를 넣고, 다 고치면 확정">
             <ResultUrl final />
           </Section>
           <WriteFirst def={STAGE_MAP.build} extraReady={{ ok: missing.length === 0, missing }} />

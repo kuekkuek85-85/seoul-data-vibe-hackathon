@@ -15,6 +15,7 @@ import { callFn, run, supabase } from "@/lib/supabase";
 import type { Feedback } from "@/lib/types";
 import { withEulReul } from "@/lib/utils";
 import { Section, StageHeader } from "./ui";
+import { ListOrdered, MessageSquareText } from "lucide-react";
 
 export type Task = { id: string; order: number; title: string; detail: string | null; checks: string[]; done: boolean; ai_original: unknown };
 
@@ -164,10 +165,10 @@ export function BuildPlan() {
   return (
     <div className="space-y-6">
       <StageHeader stage="build_plan" />
-      <Section title="구현 태스크" desc="기획서를 바탕으로 4-6개로 나눠요. 순서를 바꾸고, 고치고, 지워도 돼요.">
+      <Section title="구현 태스크" icon={ListOrdered} desc="4~6개로 나눠요 · 순서 바꾸기, 고치기, 지우기 OK">
         <TaskEditor />
       </Section>
-      <Section title="첫 프롬프트">
+      <Section title="첫 프롬프트" icon={MessageSquareText} desc="조립 → 읽고 고치기 → 복사해서 Lovable에">
         <FirstPrompt />
       </Section>
       <WriteFirst def={STAGE_MAP.build_plan} extraReady={{ ok: missing.length === 0, missing }} />

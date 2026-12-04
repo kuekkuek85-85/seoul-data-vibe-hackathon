@@ -4,17 +4,18 @@
 
 @layer base {
   :root {
-    --background: 210 33% 98%;
-    --foreground: 222 47% 11%;
+    /* 동대문 블루: 흥인지문 단청의 짙은 청색 + 청계천 물빛 */
+    --background: 213 60% 97%;
+    --foreground: 220 55% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --primary: 221 83% 45%;
+    --card-foreground: 220 55% 14%;
+    --primary: 216 70% 36%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 214 32% 91%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 214 32% 94%;
-    --muted-foreground: 215 19% 35%;
-    --accent: 168 76% 28%;
+    --secondary: 212 75% 93%;
+    --secondary-foreground: 218 60% 22%;
+    --muted: 213 45% 94%;
+    --muted-foreground: 217 22% 34%;
+    --accent: 196 85% 34%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
@@ -22,16 +23,20 @@
     --warn-foreground: 26 83% 14%;
     --ok: 152 61% 30%;
     --ok-foreground: 0 0% 100%;
-    --border: 214 32% 88%;
-    --input: 214 32% 78%;
-    --ring: 221 83% 45%;
-    --radius: 0.75rem;
+    --border: 213 45% 86%;
+    --input: 214 40% 74%;
+    --ring: 216 70% 42%;
+    --radius: 0.9rem;
   }
   * {
     @apply border-border;
   }
   html {
     font-size: 16px;
+  }
+  /* 학생 화면은 글자를 키운다 (rem 기준이라 칸·버튼도 같이 커짐) */
+  html.student-ui {
+    font-size: 18px;
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;

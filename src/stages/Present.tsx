@@ -111,7 +111,7 @@ function SlideEditor() {
         <Button variant="secondary" onClick={generate} disabled={busy || !event?.ai_enabled}>
           <Sparkles /> {busy ? "만드는 중..." : slides?.generated_at ? "다시 만들기" : "기록으로 발표 자료 만들기"}
         </Button>
-        <span className="text-sm text-muted-foreground">AI는 문구 초안만 채워요. 숫자와 내용은 팀이 꼭 확인해요.</span>
+        <span className="text-muted-foreground">AI는 초안만 · 숫자는 팀이 꼭 확인</span>
       </div>
       <div className="space-y-2">
         <div className="font-bold">디자인 고르기</div>
@@ -184,7 +184,7 @@ function Cheers() {
     toast.success("보냈어요.");
   };
   return (
-    <Section title="지금 발표하는 팀에게 한 줄" desc="응원이나 궁금한 점을 남겨요 (선택).">
+    <Section title="발표 팀에게 한 줄" desc="응원이나 질문 (선택)">
       <div className="flex gap-2">
         <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={80} />
         <Button onClick={send}>보내기</Button>
@@ -218,7 +218,7 @@ export function Present() {
       <StageHeader stage="present" />
       <Cheers />
       <ReceivedCheers />
-      <Section title="발표 자료" desc="16:9, 한 장에 글 5줄 이하. 발표 4분 + 질의응답 1분이에요.">
+      <Section title="발표 자료" desc={<>발표 <b>4분</b> + 질의응답 <b>1분</b> · 한 장에 글 5줄 이하</>}>
         <SlideEditor />
       </Section>
     </div>

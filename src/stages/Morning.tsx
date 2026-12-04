@@ -44,7 +44,7 @@ function MyNote({ stage }: { stage: string }) {
     if (!me) return;
     await supabase.from("morning_notes").upsert({ participant_id: me.participant.id, stage, note }, { onConflict: "participant_id,stage" });
   };
-  return <Textarea rows={5} value={note} onChange={(e) => setNote(e.target.value)} onBlur={save} placeholder="실습하면서 알게 된 것을 적어 두세요 (선택)" />;
+  return <Textarea rows={5} value={note} onChange={(e) => setNote(e.target.value)} onBlur={save} placeholder="알게 된 것 메모 (선택)" />;
 }
 
 export function MorningData() {
@@ -66,7 +66,7 @@ export function MorningLovable() {
     <div className="space-y-6">
       <StageHeader stage="morning_lovable" />
       <LectureFollow />
-      <Section title="Lovable 초대 확인" desc="메일함에서 Lovable 초대 메일을 찾아 수락해 주세요.">
+      <Section title="Lovable 초대 확인" desc="메일함 → 초대 메일 → 수락">
         <Button
           size="lg"
           variant={accepted ? "outline" : "accent"}

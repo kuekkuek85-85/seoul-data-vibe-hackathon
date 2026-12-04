@@ -136,9 +136,13 @@ export function ImageUpload({
             "올리는 중..."
           ) : (
             <>
-              <b className="text-foreground">Win + Shift + S</b>로 화면을 캡처한 뒤 이 화면에서 <b className="text-foreground">Ctrl + V</b> 하면 바로 올라가요.
+              <span className="inline-flex flex-wrap items-center justify-center gap-1.5 text-base">
+                <kbd className="rounded-md border bg-white px-2 py-0.5 font-bold text-foreground shadow-sm">Win + Shift + S</kbd> 캡처
+                <span aria-hidden>→</span>
+                <kbd className="rounded-md border bg-white px-2 py-0.5 font-bold text-foreground shadow-sm">Ctrl + V</kbd> 붙여 넣기
+              </span>
               <br />
-              이미지 파일을 여기로 끌어다 놓아도 돼요.
+              파일을 끌어다 놓아도 돼요
             </>
           )}
         </div>

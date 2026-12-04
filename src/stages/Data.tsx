@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { CheckCircle2, Circle, ExternalLink, ImageDown, FileUp, Plus, SearchX, Trash2 } from "lucide-react";
+import { BarChart3, Bot, CheckCircle2, Circle, ExternalLink, FileText, HelpCircle, ImageDown, FileUp, Lightbulb, Plus, Search, SearchX, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AutoField } from "@/components/AutoField";
 import { ImageUpload, saveTeamImage } from "@/components/ImageUpload";
@@ -17,7 +17,7 @@ import { DATA_QUALITY, DATA_SITES, STAGE_MAP } from "@/lib/stages";
 import { run, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import Papa from "papaparse";
-import { Section, StageHeader } from "./ui";
+import { Section, StageHeader, Tip } from "./ui";
 
 type Source = { id: string; title: string; site: string | null; url: string | null; provider: string | null; period: string | null; size_note: string | null; license_note: string | null };
 type Dataset = {
@@ -96,7 +96,7 @@ function SourceCards() {
             ))}
           </ul>
           <div className="mt-3 text-sm text-muted-foreground">
-            검색 요령: "자치구별", "연도별", "현황" 같은 말을 붙여 보세요. 예) 자치구별 공공자전거 대여소 현황
+            검색 팁: <b>자치구별</b>, <b>연도별</b>을 붙여 봐요
           </div>
         </div>
         <Button variant="outline" className="w-full" onClick={() => setStuck((v) => !v)}>
@@ -245,7 +245,7 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
             ))}
           </select>
         )}
-        <span className="text-sm text-muted-foreground">한글이 깨진 파일(EUC-KR)도 자동으로 맞춰 읽어요.</span>
+        <span className="text-muted-foreground">한글 깨짐은 자동으로 고쳐요</span>
       </div>
 
       {active && (
@@ -293,8 +293,8 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
           )}
 
           <div>
-            <h3 className="mb-1 font-bold">열 설명 (주요 열 3개 이상 필수)</h3>
-            <p className="mb-3 text-sm text-muted-foreground">열마다 무슨 뜻인지, 단위가 뭔지 직접 적어요.</p>
+            <h3 className="mb-1 font-bold">열 설명 <span className="font-normal text-muted-foreground">(3개 이상)</span></h3>
+            <p className="mb-3 text-muted-foreground">뜻과 단위를 적어요</p>
             <div className="space-y-2">
               {active.columns.map((c) => (
                 <div key={`${active.id}-${c.name}`} className="grid items-center gap-2 md:grid-cols-[180px_70px_1fr_140px]">
@@ -311,16 +311,20 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
 
           <div>
             <h3 className="mb-2 font-bold">점검 체크리스트</h3>
-            <ul className="space-y-1.5">
+            <ul className="grid gap-2 md:grid-cols-2">
               {QUALITY.map((q) => (
-                <li key={q.key}>
+                <li key={q.key} className={cn("rounded-xl border p-3", qc[q.key] ? "border-ok/50 bg-ok/5" : "bg-white")}>
                   <label className="flex items-start gap-2">
-                    <input type="checkbox" className="mt-1 h-5 w-5" checked={!!qc[q.key]} onChange={() => toggleQ(q.key)} />
+                    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={!!qc[q.key]} onChange={() => toggleQ(q.key)} />
                     <span>
-                      {q.q}
-                      <span className="block text-sm text-muted-foreground">{q.why}</span>
+                      <b className="text-dm-900">{q.short}</b>
+                      <span className="block">{q.q}</span>
                     </span>
                   </label>
+                  <details className="ml-7 mt-1 text-sm text-muted-foreground">
+                    <summary className="cursor-pointer select-none">왜 봐야 하나요?</summary>
+                    {q.why}
+                  </details>
                 </li>
               ))}
             </ul>
@@ -454,10 +458,10 @@ function SimpleChart({ parsed }: { parsed: ParsedCsv | null }) {
       </div>
       {!x || (needY && !y) ? (
         <p className="rounded-md bg-muted p-3 text-sm">
-          {!x ? "가로축 열을 골라 주세요." : "세로축에 쓸 숫자 열을 골라 주세요."} 한 줄이 시설 하나인 목록 데이터는 '같은 값끼리 개수'로 보면 동네별로 몇 개인지 나와요.
+          {!x ? "① 가로축 열을 골라요" : "② 숫자 열을 골라요"} · 팁: 시설 목록은 '같은 값끼리 개수'로
         </p>
       ) : data.length === 0 ? (
-        <p className="rounded-md bg-warn/20 p-3 text-sm">그릴 숫자가 없어요. 세로축에 숫자가 들어 있는 열을 골라 주세요.</p>
+        <p className="rounded-md bg-warn/20 p-3">숫자가 든 열을 골라 주세요</p>
       ) : (
         <div ref={boxRef} className="h-80 w-full rounded-md border p-2">
           <ResponsiveContainer>
@@ -487,7 +491,7 @@ function SimpleChart({ parsed }: { parsed: ParsedCsv | null }) {
         </Button>
         <span className="text-sm text-muted-foreground">
           {agg !== "raw" && groups > TOP && `값이 ${groups}가지라 ${kind === "line" ? "앞" : "큰 값부터"} ${TOP}개만 그렸어요. `}
-          {saved.length >= MAX_CHARTS ? `그래프는 ${MAX_CHARTS}장까지 저장해요. 하나를 지우면 더 저장할 수 있어요.` : "마음에 드는 그래프를 저장하면 발표 자료에 쓸 수 있어요."}
+          {saved.length >= MAX_CHARTS ? `${MAX_CHARTS}장까지 저장돼요` : "저장한 그래프는 발표 자료에 써요"}
         </span>
       </div>
     </div>
@@ -557,7 +561,7 @@ export function Data() {
   return (
     <div className="space-y-6">
       <StageHeader stage="data">
-        <p className="mt-2 rounded-md bg-secondary/60 p-3 text-sm">오늘 가장 중요한 단계예요. 데이터로 문제를 확인하고, 그 결과를 앱에 넣어요. 1~4 탭을 차례로 채우고, 마지막 '4. 인사이트' 탭 맨 아래에서 점검하고 마무리해요.</p>
+        <Tip>1~4 탭을 차례로 채우고, <b>4번 탭 맨 아래</b>에서 마무리해요</Tip>
       </StageHeader>
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
@@ -567,39 +571,40 @@ export function Data() {
           <TabsTrigger value="insight">4. 인사이트</TabsTrigger>
         </TabsList>
         <TabsContent value="find" forceMount className="data-[state=inactive]:hidden">
-          <Section title="출처 카드" desc="찾은 데이터마다 카드를 하나씩 만들어요 (최소 1개).">
+          <Section title="출처 카드" icon={FileText} desc="데이터 1개 = 카드 1장">
             <SourceCards />
           </Section>
         </TabsContent>
         <TabsContent value="look" forceMount className="data-[state=inactive]:hidden">
-          <Section title="데이터 살펴보기">
+          <Section title="데이터 살펴보기" icon={Search}>
             <DatasetExplorer onParsed={setParsed} />
           </Section>
         </TabsContent>
         <TabsContent value="analyze" forceMount className="data-[state=inactive]:hidden">
           <div className="space-y-5">
-            <Section title="분석 질문" desc="그래프를 그리기 전에 무엇을 알고 싶은지 먼저 써요.">
+            <Section title="분석 질문" icon={HelpCircle} desc="그리기 전에, 궁금한 것부터">
               <AutoField field="analysis_questions" label="분석 질문 (1개 이상)" required rows={3} />
             </Section>
-            <Section title="간단 차트" desc="열을 골라 그래프를 그리고, 마음에 들면 저장해요 (1장 이상). 외부 AI(Gemini, ChatGPT 등)로 분석해도 괜찮아요.">
+            <Section title="간단 차트" icon={BarChart3} desc="열 고르기 → 그리기 → 저장 (1장 이상)">
               <div className="space-y-5">
                 <SimpleChart parsed={parsed} />
                 <ImageUpload kind="chart" max={MAX_CHARTS} label="저장한 그래프 (한 줄 설명)" allowUpload={false} />
               </div>
             </Section>
-            <Section title="외부 AI 사용 기록" desc="Gemini, ChatGPT 같은 AI로 분석했다면 적어요. 안 썼으면 비워 두세요.">
+            <Section title="외부 AI 사용 기록" icon={Bot} desc="Gemini·ChatGPT를 썼다면 적어요 (선택)">
               <AutoField field="external_ai_log" label="어떤 도구에 어떤 질문을 했나요? (썼다면)" rows={2} />
             </Section>
             <Section
               title={usedAi ? "AI 결과 검증 (필수)" : "AI 결과 검증 (외부 AI를 썼다면)"}
-              desc="AI는 그럴듯하지만 틀린 숫자를 말할 때가 있어요. AI가 말한 숫자 하나를 원본에서 직접 찾아 맞는지 확인해요."
+              icon={ShieldCheck}
+              desc="AI가 말한 숫자 하나, 원본에서 직접 찾아봐요"
             >
               <Verifications />
             </Section>
           </div>
         </TabsContent>
         <TabsContent value="insight" forceMount className="data-[state=inactive]:hidden">
-          <Section title="인사이트와 문제 확정" desc="이 문장은 기획서 첫 줄, 발표 2장, 심사 화면에 그대로 들어가요.">
+          <Section title="인사이트와 문제 확정" icon={Lightbulb} desc="이 한 문장이 기획서·발표·심사에 그대로 쓰여요">
             <AutoField field="insight" label="데이터를 보니 ○○이다. 그래서 우리는 ○○를 해결한다." required rows={3} />
           </Section>
           <div className="mt-5">
@@ -611,7 +616,7 @@ export function Data() {
               content: (
                 <div className="space-y-2 text-sm">
                   <p className="text-muted-foreground">
-                    {datasets.length === 0 ? "CSV를 올린 뒤 '2. 살펴보기' 탭의 점검 체크리스트에서 체크해요." : "'2. 살펴보기' 탭의 점검 체크리스트에서 체크해요."}
+                    {datasets.length === 0 ? "CSV를 올리고 '2. 살펴보기'에서 체크해요" : "'2. 살펴보기'에서 체크해요"}
                   </p>
                   <ul className="flex flex-wrap gap-2">
                     {DATA_QUALITY.map((q) => {

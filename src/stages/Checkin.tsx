@@ -19,7 +19,7 @@ export function SurveyBlock({ kind }: { kind: "pre" | "post" }) {
   const doneAt = kind === "pre" ? me.participant.pre_survey_done_at : me.participant.post_survey_done_at;
   const label = kind === "pre" ? "사전 설문" : "사후 설문";
 
-  if (!open || !url) return <p className="text-muted-foreground">{label}은 선생님이 열어 주면 여기에 나타나요.</p>;
+  if (!open || !url) return <p className="text-muted-foreground">{label}은 선생님이 열면 나타나요</p>;
 
   const mark = async () => {
     await supabase.rpc("mark_survey", { p_kind: kind });
@@ -58,7 +58,7 @@ export function Checkin() {
         </div>
         <div className="text-lg">{me.members.map((m) => `${m.name}${m.role === "대표" ? "(대표)" : ""}`).join(", ")}</div>
       </Section>
-      <Section title="내 참가 코드" desc="설문에 적는 번호예요. 이름 대신 이 코드로 기록해요.">
+      <Section title="내 참가 코드" desc="설문에 이름 대신 이 코드를 적어요">
         <div className="tabular text-6xl font-black tracking-wider text-primary">{me.participant.research_code ?? "-"}</div>
       </Section>
       <Section title="사전 설문">

@@ -55,7 +55,7 @@ export function Wrapup() {
       <Section title="사후 설문">
         <SurveyBlock kind="post" />
       </Section>
-      <Section title="회고" desc="직접 써요. 연구에는 이름 대신 참가 코드로만 쓰여요.">
+      <Section title="회고" desc="직접 써요 · 연구엔 참가 코드로만 쓰여요">
         <Reflection />
       </Section>
       <Section title="시상">
