@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { LectureSlide } from "@/components/LectureSlide";
 import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
 import { supabase } from "@/lib/supabase";
@@ -17,7 +18,7 @@ function LectureFollow() {
   const idx = Math.min(event?.lecture_index ?? 0, slides.length - 1);
   return (
     <div className="space-y-2">
-      <img src={slides[idx]} alt={`수업 자료 ${idx + 1}`} className="w-full rounded-lg border bg-white object-contain" />
+      <LectureSlide src={slides[idx]} alt={`수업 자료 ${idx + 1}`} />
       <div className="text-right text-sm text-muted-foreground tabular">
         {idx + 1} / {slides.length}
       </div>
