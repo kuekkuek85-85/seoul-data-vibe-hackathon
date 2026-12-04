@@ -4,6 +4,7 @@ export type EventRow = {
   id: string;
   name: string;
   date: string | null;
+  cert_issuer?: string | null;
   current_stage: string;
   opened_stages: string[];
   stage_opened_at: string | null;

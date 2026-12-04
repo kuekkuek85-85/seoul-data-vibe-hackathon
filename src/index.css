@@ -47,6 +47,41 @@
   }
 }
 
+/* 상장: 화면에서는 줄여 보이고, 인쇄할 때는 상장만 A4로 */
+.cert-zoom {
+  zoom: 0.62;
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  body.printing > *:not(.cert-print-root) {
+    display: none !important;
+  }
+  body.printing .cert-print-root {
+    position: static !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+  body.printing .no-print {
+    display: none !important;
+  }
+  body.printing .cert-zoom {
+    zoom: 1;
+    padding: 0 !important;
+  }
+  body.printing .cert-zoom > * + * {
+    margin-top: 0 !important;
+  }
+  body.printing .cert-page {
+    box-shadow: none !important;
+    break-after: page;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

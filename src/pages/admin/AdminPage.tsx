@@ -9,6 +9,7 @@ import { useEvent } from "@/hooks/useEvent";
 import { useStaff } from "@/hooks/useStaff";
 import { stageName } from "@/lib/stages";
 import { supabase } from "@/lib/supabase";
+import { Banner } from "./Banner";
 import { Board, HelpQueue } from "./Board";
 import { Exports } from "./Exports";
 import { JudgingAwards } from "./JudgingAwards";
@@ -69,6 +70,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       <main className="p-5">
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="mb-2">
+            <TabsTrigger value="banner">플래카드</TabsTrigger>
             <TabsTrigger value="board">현황판</TabsTrigger>
             <TabsTrigger value="stage">단계 제어</TabsTrigger>
             <TabsTrigger value="help">도움 요청{openHelp ? ` (${openHelp})` : ""}</TabsTrigger>
@@ -82,6 +84,9 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             <TabsTrigger value="settings">설정</TabsTrigger>
             <TabsTrigger value="export">내보내기</TabsTrigger>
           </TabsList>
+          <TabsContent value="banner">
+            <Banner />
+          </TabsContent>
           <TabsContent value="board">
             <Board data={data} schools={schools} onOpenTeam={openTeam} />
           </TabsContent>
