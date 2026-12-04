@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GateMark, WaveBand } from "@/components/brand";
+import { AttendanceGate } from "@/components/AttendanceGate";
 import { HelpButton } from "@/components/HelpButton";
 import { StageTransition } from "@/components/StageTransition";
 import { PresentingView } from "@/components/PresentingView";
@@ -30,7 +31,11 @@ export default function StudentPage() {
   if (loading || meLoading) return <Centered>불러오는 중이에요...</Centered>;
   if (error || !event) return <Centered>{error ?? "행사 정보를 찾지 못했어요."}</Centered>;
   if (!me) return <JoinForm />;
-  return <StudentShell />;
+  return (
+    <AttendanceGate>
+      <StudentShell />
+    </AttendanceGate>
+  );
 }
 
 function Centered({ children }: { children: React.ReactNode }) {

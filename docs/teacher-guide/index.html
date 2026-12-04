@@ -162,6 +162,18 @@ dialog p{color:#fff;margin:8px 4px;font-size:15px}
   <p>대시보드 <b>맨 왼쪽</b> <span class="k">플래카드</span> 탭입니다. 행사 맨 마지막 단체 사진 때 프로젝터에 띄워 배경으로 씁니다. <span class="k">전체 화면으로 띄우기</span>를 누르면 화면 가득 나오고, <b>Esc</b>로 나옵니다. 장소와 주최 문구는 위 칸에서 고칠 수 있고, <span class="k">처음 문구로</span>를 누르면 원래대로 돌아가요.</p>
   <figure><img src="img/a00_banner.jpg" alt="플래카드" loading="lazy"><figcaption><b>플래카드.</b> 2026학년도 2학기 동대문구 데이터 기반 바이브 코딩 해커톤, 2026. 12. 5. 토요일, 장평중학교 2층 이룸. 아래 띠에 주관(장평중학교), 주최(장평중·동대문중·전동중·중화중·상계제일중·홍대사대부중), 함께(서울시립대학교).</figcaption></figure>
 
+  <h3>7. 출석부 받고 인쇄하기 (서명)</h3>
+  <p>대시보드 <b>맨 왼쪽</b> <span class="k">출석부</span> 탭입니다. <span class="k">학생 서명 받기</span>를 켜면, 학생이 입장한 뒤 활동 화면에 들어가기 전에 <b>서명 창</b>이 먼저 떠요. 학생은 마우스로 이름을 서명처럼 쓰고 <span class="k">서명 내고 들어가기</span>를 누릅니다. 한 번 서명하면 다시 묻지 않아요. 이미 활동 중인 학생도 켜는 순간 서명 창으로 바뀌니, 쉬는 시간이나 시작 전에 켜 주세요. 처음에는 꺼져 있습니다.</p>
+  <div class="pair">
+    <figure><img src="img/s01b_sign.jpg" alt="학생 출석 서명" loading="lazy"><figcaption><b>학생 화면: 출석 서명.</b> 학교·이름·팀이 맞는지 보고 칸에 서명합니다. <span class="k">다시 쓰기</span>로 지울 수 있어요. 내 이름이 아니면 나가서 다시 입장합니다.</figcaption></figure>
+    <figure><img src="img/a00c_attendance_sheet.jpg" alt="출석부 인쇄" loading="lazy"><figcaption><b>서명부 PDF.</b> A4 한 장에 16명, 학교·학번 순. 일시, 장소, 연번, 학교, 학번, 성명, 팀, 서명이 들어가고 마지막 장 아래에 출석 인원이 나옵니다.</figcaption></figure>
+  </div>
+  <figure><img src="img/a00b_attendance.jpg" alt="출석부 탭" loading="lazy"><figcaption><b>출석부 탭.</b> 위에 <b>서명 N / 전체</b>가 보이고, <span class="k">아직 안 함</span>을 누르면 서명하지 않은 학생만 모여요(입장함 · 서명 전 / 미입장). 서명이 잘못됐으면 <span class="k">다시 받기</span>로 지우면 그 학생 화면에 서명 창이 다시 뜹니다. T99 테스트팀은 기본으로 빠져 있어요.</figcaption></figure>
+  <ol class="steps">
+    <li><span class="k">서명부 PDF 인쇄</span>를 누르면 인쇄할 모양이 미리 보입니다. 장소 칸을 확인하세요.</li>
+    <li><span class="k">인쇄 · PDF로 저장</span>을 누르고, 인쇄 창에서 대상을 <b>PDF로 저장</b>으로 고르면 서명이 모두 합쳐진 한 파일이 됩니다. 종이에 바로 뽑아도 됩니다.</li>
+  </ol>
+
   <div class="note"><b>미리 연습하실 때.</b> 대시보드에서 누르는 버튼은 실제 행사 화면에 바로 반영됩니다. 연습을 마치면 운영 담당 선생님께 알려 주세요. 단계를 처음 상태로 되돌려 둡니다. 학생 화면은 명단에 있는 학생만 들어갈 수 있어서, 학생 화면 연습용 계정이 필요하면 운영 담당 선생님께 요청해 주세요.</div>
 
   <details class="fb" data-sec="공통"><summary>테스트 체크리스트와 의견 (공통)</summary>
@@ -169,6 +181,7 @@ dialog p{color:#fff;margin:8px 4px;font-size:15px}
     <label><input type="checkbox">단계를 열었을 때 학생 화면이 5초 안에 따라왔다</label>
     <label><input type="checkbox">단계를 열면 관람 화면도 같이 바뀌었다</label>
     <label><input type="checkbox">도움 요청을 받아 "선생님 가는 중", "해결"까지 눌러 봤다</label>
+    <label><input type="checkbox">출석부에서 서명 받기를 켜고, 서명부 PDF를 저장해 봤다</label>
     <textarea placeholder="헷갈렸던 화면, 바꾸고 싶은 문구, 오류를 적어 주세요"></textarea>
     <div class="row"><button type="button" class="copy">의견 복사하기</button><span class="small out"></span></div>
   </details>

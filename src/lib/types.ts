@@ -27,6 +27,7 @@ export type EventRow = {
   lecture_index: number;
   awards_revealed: number;
   motion_enabled: boolean;
+  attendance_open?: boolean;
 };
 
 export type School = { id: string; name: string; short_name: string | null };
