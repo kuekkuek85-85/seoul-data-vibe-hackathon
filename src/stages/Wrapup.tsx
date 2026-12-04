@@ -12,10 +12,11 @@ import { Section, StageHeader } from "./ui";
 const QS = [
   { key: "learned", label: "데이터에서 알게 된 것" },
   { key: "ai_doubt", label: "AI 결과를 그대로 믿으면 안 됐던 순간" },
+  { key: "vibe_diff", label: "원래 내가 알고 있던 바이브 코딩 방식과 다른 점" },
   { key: "next", label: "다음에 더 해 보고 싶은 것" },
 ] as const;
 
-/** 회고 3문항 (개인별) */
+/** 회고 4문항 (개인별) */
 function Reflection() {
   const { me } = useMe();
   const [v, setV] = useState<Record<string, string>>({});
@@ -23,7 +24,7 @@ function Reflection() {
     if (!me) return;
     supabase
       .from("reflections")
-      .select("learned, ai_doubt, next")
+      .select("learned, ai_doubt, vibe_diff, next")
       .eq("participant_id", me.participant.id)
       .maybeSingle()
       .then(({ data }) => data && setV(data as Record<string, string>));

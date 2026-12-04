@@ -114,7 +114,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             <LecturePanel />
           </TabsContent>
           <TabsContent value="present">
-            <PresentControl teams={data.teams.rows} />
+            <PresentControl teams={data.teams.rows} members={data.byTeam} />
           </TabsContent>
           <TabsContent value="template">
             <TemplateEditor />

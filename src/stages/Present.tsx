@@ -11,9 +11,59 @@ import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
 import { useTeamSlides } from "@/hooks/useSlides";
 import { useTeamTable } from "@/hooks/useTeamTable";
+import { DEFAULT_THEME_KEY, SLIDE_THEMES } from "@/lib/slideThemes";
 import { callFn, supabase } from "@/lib/supabase";
-import type { Feedback } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import type { Feedback, SlideTemplate } from "@/lib/types";
 import { Section, StageHeader } from "./ui";
+
+/** 발표 디자인 10종 중에서 고르기 (표지 미리보기) */
+function ThemePicker({ template, slots, onPick }: { template: SlideTemplate; slots: Record<string, unknown>; onPick: (k: string) => void }) {
+  const cur = (slots.theme_key as string) || DEFAULT_THEME_KEY;
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {SLIDE_THEMES.map((th) => (
+        <button
+          key={th.key}
+          type="button"
+          onClick={() => onPick(th.key)}
+          className={cn("space-y-1 rounded-lg border-2 p-1.5 text-left transition-colors", cur === th.key ? "border-primary bg-primary/5" : "border-transparent hover:border-muted-foreground/30")}
+          aria-pressed={cur === th.key}
+        >
+          <SlideView template={template} index={0} slots={{ ...slots, theme_key: th.key }} />
+          <div className="px-1 text-sm">
+            <b>{th.name}</b> <span className="text-muted-foreground">{th.mood}</span>
+          </div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** 발표자: 직접 쓰거나 팀원 이름을 눌러 넣고 빼기 */
+function PresentersField({ value, onSave }: { value: string; onSave: (v: string) => void }) {
+  const { me } = useMe();
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  const names = text.split(",").map((s) => s.trim()).filter(Boolean);
+  const toggle = (n: string) => {
+    const next = (names.includes(n) ? names.filter((x) => x !== n) : [...names, n]).join(", ");
+    setText(next);
+    onSave(next);
+  };
+  return (
+    <div className="space-y-2">
+      <Input value={text} placeholder="발표할 사람 이름" onChange={(e) => setText(e.target.value)} onBlur={() => text !== value && onSave(text.trim())} />
+      <div className="flex flex-wrap gap-1.5">
+        {(me?.members ?? []).map((m) => (
+          <Button key={m.id} type="button" size="sm" variant={names.includes(m.name) ? "default" : "outline"} className="h-7 rounded-full px-3" onClick={() => toggle(m.name)}>
+            {m.name}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const listToText = (v: unknown) => (Array.isArray(v) ? v.join("\n") : v == null ? "" : String(v));
 
@@ -63,6 +113,10 @@ function SlideEditor() {
         </Button>
         <span className="text-sm text-muted-foreground">AI는 문구 초안만 채워요. 숫자와 내용은 팀이 꼭 확인해요.</span>
       </div>
+      <div className="space-y-2">
+        <div className="font-bold">디자인 고르기</div>
+        <ThemePicker template={template} slots={slots} onPick={(k) => save("theme_key", k)} />
+      </div>
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <div className="space-y-2">
           <SlideView template={template} index={idx} slots={slots} />
@@ -85,7 +139,9 @@ function SlideEditor() {
               <Label>
                 {s.label} {s.max && s.kind === "text" && <span className="font-normal text-muted-foreground">({s.max}자 이내)</span>}
               </Label>
-              {s.auto ? (
+              {s.key === "presenters" ? (
+                <PresentersField value={listToText(slots[s.key])} onSave={(v) => save(s.key, v)} />
+              ) : s.auto ? (
                 <div className="rounded-md bg-muted p-2 text-sm">{listToText(slots[s.key]) || "자동으로 채워져요"}</div>
               ) : s.kind === "image" ? (
                 <select className="h-10 w-full rounded-md border bg-background px-3" value={String(slots[s.key] ?? "")} onChange={(e) => save(s.key, e.target.value)}>
@@ -162,7 +218,7 @@ export function Present() {
       <StageHeader stage="present" />
       <Cheers />
       <ReceivedCheers />
-      <Section title="발표 자료" desc="16:9, 한 장에 글 5줄 이하. 발표는 약 4분이에요.">
+      <Section title="발표 자료" desc="16:9, 한 장에 글 5줄 이하. 발표 4분 + 질의응답 1분이에요.">
         <SlideEditor />
       </Section>
     </div>

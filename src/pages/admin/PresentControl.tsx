@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Play, Square } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Play, Shuffle, Square } from "lucide-react";
 import { toast } from "sonner";
 import { PresentingView } from "@/components/PresentingView";
+import { QNA_SECONDS } from "@/components/PresentingView";
 import { SlideView } from "@/components/SlideView";
+import type { AdminParticipant } from "@/hooks/useAdminData";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { updateEvent } from "./StageControl";
 
 /** 발표 순서 정하기 + 발표 진행 (모든 화면이 같은 장을 따라옴) */
-export function PresentControl({ teams }: { teams: Team[] }) {
+export function PresentControl({ teams, members = {} }: { teams: Team[]; members?: Record<string, AdminParticipant[]> }) {
   const { event } = useEvent();
   const { template } = useTeamSlides(event?.presenting_team_id, event?.id);
   if (!event) return null;
@@ -31,6 +33,16 @@ export function PresentControl({ teams }: { teams: Team[] }) {
     [next[i], next[i + d]] = [next[i + d], next[i]];
     updateEvent(event.id, { present_order: next });
   };
+  const shuffle = () => {
+    if (event.presenting_team_id && !confirm("발표 중이에요. 그래도 순서를 섞을까요?")) return;
+    const next = [...full];
+    for (let i = next.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [next[i], next[j]] = [next[j], next[i]];
+    }
+    updateEvent(event.id, { present_order: next });
+    toast.success("발표 순서를 섞었어요.");
+  };
   const start = (id: string) =>
     updateEvent(event.id, {
       current_stage: "present",
@@ -44,22 +56,32 @@ export function PresentControl({ teams }: { teams: Team[] }) {
   const stop = () => updateEvent(event.id, { presenting_team_id: null, presenting_started_at: null });
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
+    <div className="grid gap-6 xl:grid-cols-[440px_1fr]">
       <Card>
-        <CardHeader>
+        <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle>발표 순서</CardTitle>
+          <div className="flex gap-2">
+            {!event.present_order?.length && (
+              <Button size="sm" variant="outline" onClick={() => updateEvent(event.id, { present_order: full })}>
+                이 순서로 저장
+              </Button>
+            )}
+            <Button size="sm" variant="secondary" onClick={shuffle}>
+              <Shuffle /> 랜덤 섞기
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-1">
-          {!event.present_order?.length && (
-            <Button size="sm" variant="outline" className="mb-2" onClick={() => updateEvent(event.id, { present_order: full })}>
-              이 순서로 저장
-            </Button>
-          )}
           {full.map((id, i) => (
             <div key={id} className={cn("flex items-center gap-1 rounded-md border p-1.5", id === event.presenting_team_id && "border-primary bg-primary/10")}>
               <span className="w-6 text-center text-sm tabular">{i + 1}</span>
-              <span className="flex-1 truncate text-sm font-semibold">
-                {team(id)?.code} {team(id)?.name}
+              <span className="flex min-w-0 flex-1 flex-col leading-tight sm:flex-row sm:items-baseline sm:gap-2">
+                <span className="shrink-0 text-sm font-semibold">
+                  {team(id)?.code} {team(id)?.name}
+                </span>
+                <span className="truncate text-xs text-muted-foreground" title={(members[id] ?? []).map((m) => m.name).join(", ")}>
+                  {(members[id] ?? []).map((m) => m.name).join(", ") || "팀원 없음"}
+                </span>
               </span>
               <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === 0} onClick={() => move(i, -1)} aria-label="위로">
                 <ArrowUp />
@@ -89,8 +111,8 @@ export function PresentControl({ teams }: { teams: Team[] }) {
             <Square /> 발표 끝내기
           </Button>
           <div className="ml-auto flex items-center gap-2 text-sm">
-            팀당
-            <Input type="number" className="h-9 w-20" defaultValue={event.present_seconds / 60} onBlur={(e) => updateEvent(event.id, { present_seconds: Number(e.target.value) * 60 })} />분
+            발표
+            <Input type="number" className="h-9 w-20" defaultValue={event.present_seconds / 60} onBlur={(e) => updateEvent(event.id, { present_seconds: Number(e.target.value) * 60 })} />분 + 질의응답 {QNA_SECONDS / 60}분
           </div>
         </div>
         {event.presenting_team_id ? <PresentingView /> : <p className="text-muted-foreground">왼쪽에서 팀의 ▶를 누르면 모든 화면이 그 팀 발표로 바뀌어요.</p>}

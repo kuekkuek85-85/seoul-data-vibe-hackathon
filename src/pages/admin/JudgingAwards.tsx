@@ -72,6 +72,7 @@ export function JudgingAwards({ data, schools }: { data: Data; schools: School[]
   const [judges, setJudges] = useState<string[]>([]);
   const [target, setTarget] = useState(10);
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     supabase
@@ -82,6 +83,7 @@ export function JudgingAwards({ data, schools }: { data: Data; schools: School[]
   }, []);
   useEffect(() => {
     setDraft(Object.fromEntries(awards.map((a) => [a.team_id, a.award_name])));
+    setPicked(new Set(awards.map((a) => a.team_id)));
   }, [awards]);
 
   const memberCount = useMemo(
@@ -94,11 +96,11 @@ export function JudgingAwards({ data, schools }: { data: Data; schools: School[]
 
   if (!event) return null;
 
-  /** 상 이름이 적힌 팀만 awards로 저장. order는 아래(낮은 순위)부터 0,1,2... -> 하위 상부터 공개 */
+  /** 수상에 체크한 팀만 awards로 저장 (상 이름은 선택). order는 아래(낮은 순위)부터 0,1,2... -> 하위 상부터 공개 */
   const saveAwards = async () => {
-    const chosen = ranked.filter((r) => draft[r.teamId]?.trim());
+    const chosen = ranked.filter((r) => picked.has(r.teamId));
     await supabase.from("awards").delete().eq("event_id", event.id);
-    const rows = [...chosen].reverse().map((r, i) => ({ event_id: event.id, team_id: r.teamId, award_name: draft[r.teamId].trim(), order: i }));
+    const rows = [...chosen].reverse().map((r, i) => ({ event_id: event.id, team_id: r.teamId, award_name: (draft[r.teamId] ?? "").trim(), order: i }));
     if (rows.length) await supabase.from("awards").insert(rows);
     await updateEvent(event.id, { awards_revealed: 0 });
     reloadAwards();
@@ -108,7 +110,7 @@ export function JudgingAwards({ data, schools }: { data: Data; schools: School[]
   const exportWinners = () => {
     const rows = awards.flatMap((a) =>
       (data.byTeam[a.team_id] ?? []).map((p) => ({
-        상: a.award_name,
+        상: a.award_name || "수상",
         팀: `${team(a.team_id)?.code} ${team(a.team_id)?.name}`,
         학교: schools.find((s) => s.id === p.school_id)?.name ?? "",
         학번: p.student_no,
@@ -169,7 +171,8 @@ export function JudgingAwards({ data, schools }: { data: Data; schools: School[]
                   <th className="p-2 text-right">심사</th>
                   <th className="p-2 text-right">인원</th>
                   <th className="p-2 text-right">누적</th>
-                  <th className="p-2">상 이름</th>
+                  <th className="p-2">수상</th>
+                  <th className="p-2">상 이름 (선택)</th>
                 </tr>
               </thead>
               <tbody>
@@ -195,8 +198,30 @@ export function JudgingAwards({ data, schools }: { data: Data; schools: School[]
                     <td className="p-2 text-right tabular">{r.judges}</td>
                     <td className="p-2 text-right tabular">{r.members}</td>
                     <td className="p-2 text-right tabular">{r.cumulative}</td>
+                    <td className="p-2 text-center">
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5"
+                        aria-label="수상"
+                        checked={picked.has(r.teamId)}
+                        onChange={() => setPicked((s) => {
+                          const n = new Set(s);
+                          if (n.has(r.teamId)) n.delete(r.teamId);
+                          else n.add(r.teamId);
+                          return n;
+                        })}
+                      />
+                    </td>
                     <td className="p-2">
-                      <Input className="h-8 w-32" value={draft[r.teamId] ?? ""} onChange={(e) => setDraft({ ...draft, [r.teamId]: e.target.value })} placeholder="예) 대상" />
+                      <Input
+                        className="h-8 w-32"
+                        value={draft[r.teamId] ?? ""}
+                        onChange={(e) => {
+                          setDraft({ ...draft, [r.teamId]: e.target.value });
+                          if (e.target.value.trim()) setPicked((s) => new Set(s).add(r.teamId));
+                        }}
+                        placeholder="비워도 돼요"
+                      />
                     </td>
                   </tr>
                 ))}

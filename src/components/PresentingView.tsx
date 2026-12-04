@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase";
 import { SlideView } from "./SlideView";
 import { cn } from "@/lib/utils";
 
+export const QNA_SECONDS = 60;
+
 /** 운영진이 "발표 시작"을 누르면 모든 화면이 같은 팀, 같은 장을 보여 준다 */
 export function PresentingView({ big = false }: { big?: boolean }) {
   const { event } = useEvent();
@@ -13,7 +15,12 @@ export function PresentingView({ big = false }: { big?: boolean }) {
   const endsAt = event?.presenting_started_at
     ? new Date(new Date(event.presenting_started_at).getTime() + (event.present_seconds ?? 240) * 1000).toISOString()
     : null;
-  const left = useRemaining(endsAt);
+  const qnaEndsAt = endsAt ? new Date(new Date(endsAt).getTime() + QNA_SECONDS * 1000).toISOString() : null;
+  const talkLeft = useRemaining(endsAt);
+  const qnaLeft = useRemaining(qnaEndsAt);
+  const inQna = talkLeft === 0 && (qnaLeft ?? 0) > 0;
+  const left = inQna ? qnaLeft : talkLeft;
+  const phase = talkLeft == null ? "" : talkLeft > 0 ? "발표" : inQna ? "질의응답" : "시간 끝";
 
   useEffect(() => {
     if (!event?.presenting_team_id) return;
@@ -30,9 +37,10 @@ export function PresentingView({ big = false }: { big?: boolean }) {
     <div className="space-y-3">
       <div className={cn("flex items-center justify-between", big ? "text-white" : "")}>
         <div className={cn("font-bold", big ? "text-3xl" : "text-xl")}>지금 발표: {teamName}</div>
-        <div className={cn("tabular font-black", big ? "text-5xl" : "text-2xl", left != null && left <= 30 ? "text-red-500" : "")}>
+        <div className={cn("flex items-baseline gap-3 tabular font-black", big ? "text-5xl" : "text-2xl", !inQna && left != null && left <= 30 ? "text-red-500" : "", inQna && "text-amber-500")}>
+          {phase && <span className={big ? "text-2xl" : "text-base"}>{phase}</span>}
           {fmtClock(left)}
-          {left != null && left <= 30 && left > 0 && <span className="ml-2 text-base">30초 남았어요</span>}
+          {!inQna && left != null && left <= 30 && left > 0 && <span className="text-base">30초 남았어요</span>}
         </div>
       </div>
       {template && slides ? (

@@ -43,7 +43,7 @@ export function AwardsReveal({ big = false }: { big?: boolean }) {
       <AnimatePresence>
         {big && (
           <motion.div key={last.id} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", duration: 0.9 }} className="mb-8 text-center text-white">
-            <div className="text-4xl font-bold text-sky-300">{last.award_name}</div>
+            <div className="text-4xl font-bold text-sky-300">{last.award_name || "수상"}</div>
             <div className="mt-3 text-7xl font-black">{teams[last.team_id]?.name}</div>
             <div className="mt-2 text-3xl text-slate-300">{members[last.team_id]}</div>
           </motion.div>
@@ -58,7 +58,7 @@ export function AwardsReveal({ big = false }: { big?: boolean }) {
             transition={{ duration: 0.6 }}
             className={cn("rounded-lg border p-4", big ? "border-slate-600 bg-slate-800 text-white" : "bg-card")}
           >
-            <div className={cn("text-sm font-semibold", big ? "text-sky-300" : "text-primary")}>{a.award_name}</div>
+            <div className={cn("text-sm font-semibold", big ? "text-sky-300" : "text-primary")}>{a.award_name || "수상"}</div>
             <div className="text-xl font-bold">
               {teams[a.team_id]?.code} {teams[a.team_id]?.name}
             </div>

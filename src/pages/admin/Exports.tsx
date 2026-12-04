@@ -45,6 +45,7 @@ export function Exports({ data, schools }: { data: Data; schools: School[] }) {
           Lovable수락: p.lovable_invite_accepted ? 1 : 0,
           회고_데이터: r?.learned ?? "",
           회고_AI의심: r?.ai_doubt ?? "",
+          회고_바이브코딩차이: r?.vibe_diff ?? "",
           회고_다음: r?.next ?? "",
         };
       }),

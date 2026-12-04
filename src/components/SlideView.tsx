@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { themeByKey } from "@/lib/slideThemes";
 import type { SlideDef, SlideTemplate } from "@/lib/types";
 
 /** 1280x720 기준으로 그리고 부모 폭에 맞춰 줄인다 (16:9) */
@@ -28,7 +29,8 @@ const asList = (v: unknown): string[] =>
 /** 템플릿 + 슬롯(JSON)으로 슬라이드 한 장을 그린다 */
 export function SlideView({ template, index, slots }: { template: SlideTemplate; index: number; slots: Record<string, unknown> }) {
   const slide: SlideDef | undefined = template.slides[index];
-  const t = template.theme;
+  // 팀이 고른 디자인(theme_key)이 있으면 템플릿 색 대신 쓴다
+  const t = { ...template.theme, ...(themeByKey(slots.theme_key) ?? {}) };
   if (!slide) return null;
   const get = (k: string) => slots[k];
   const body = { fontSize: Math.max(28, t.bodySize), lineHeight: 1.4 };
