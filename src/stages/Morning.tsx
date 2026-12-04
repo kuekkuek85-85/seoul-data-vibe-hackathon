@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
-import { Check, Copy, ExternalLink, KeyRound, LogIn, Mail, MousePointerClick } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, FileSpreadsheet, KeyRound, LogIn, Mail, Maximize, MousePointerClick } from "lucide-react";
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { LectureSlide } from "@/components/LectureSlide";
 import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
-import { supabase } from "@/lib/supabase";
+import { publicUrl, supabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
 import { Flow, Section, StageHeader, Tip } from "./ui";
 
 /** 운영진 화면과 같은 장의 수업 슬라이드를 따라 보여 준다 */
@@ -48,11 +49,117 @@ function MyNote({ stage }: { stage: string }) {
   return <Textarea rows={5} value={note} onChange={(e) => setNote(e.target.value)} onBlur={save} placeholder="알게 된 것 메모 (선택)" />;
 }
 
+/* 오전 세션 1 강의 자료: 저장소 lecture/morning-data 에 올려 둔 슬라이드 29장과 실습 CSV */
+const DATA_SLIDES = Array.from({ length: 29 }, (_, i) => publicUrl("lecture", `morning-data/slides/${String(i + 1).padStart(2, "0")}.jpg`));
+const DOWNLOAD_SLIDE = 13; // "1단계 내려받기" 장
+const CSV_NAME = "전국어린이보호구역표준데이터.csv";
+const CSV_URL = `${publicUrl("lecture", "morning-data/children-zone.csv")}?download=${encodeURIComponent(CSV_NAME)}`;
+const PAGE_KEY = "morning-data-slide";
+
+function CsvButton({ size = "lg" }: { size?: "lg" | "default" }) {
+  return (
+    <Button size={size} asChild>
+      <a href={CSV_URL} download={CSV_NAME}>
+        <Download /> 실습 파일 받기 (CSV)
+      </a>
+    </Button>
+  );
+}
+
+/** 강의 슬라이드: 학생이 직접 넘기며 따라간다. ←/→ 키, 아래 작은 그림, 전체 화면 */
+function DataSlides() {
+  const [i, setI] = useState(() => Math.min(DATA_SLIDES.length - 1, Math.max(0, Number(localStorage.getItem(PAGE_KEY)) || 0)));
+  const box = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const go = useCallback((n: number) => setI(Math.max(0, Math.min(DATA_SLIDES.length - 1, n))), []);
+  useEffect(() => {
+    localStorage.setItem(PAGE_KEY, String(i));
+    strip.current?.querySelector<HTMLElement>(`[data-i="${i}"]`)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    // 다음 장을 미리 받아 두면 넘길 때 바로 뜬다
+    if (i + 1 < DATA_SLIDES.length) new Image().src = DATA_SLIDES[i + 1];
+  }, [i]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select, [contenteditable=true]")) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") go(i + 1);
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") go(i - 1);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [i, go]);
+  const full = () => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen());
+
+  return (
+    <div className="space-y-3">
+      <div ref={box} className="group relative overflow-hidden rounded-2xl border bg-white shadow-sm [&:fullscreen]:flex [&:fullscreen]:items-center [&:fullscreen]:bg-black">
+        <img key={i} src={DATA_SLIDES[i]} alt={`강의 슬라이드 ${i + 1}`} className="fx-rise aspect-video w-full object-contain" />
+        <button type="button" onClick={() => go(i - 1)} disabled={i === 0} aria-label="이전 장" className="absolute inset-y-0 left-0 flex w-1/5 items-center justify-start pl-3 text-dm-800 opacity-0 transition-opacity hover:opacity-100 disabled:hidden">
+          <span className="rounded-full bg-white/90 p-2 shadow"><ChevronLeft className="h-7 w-7" /></span>
+        </button>
+        <button type="button" onClick={() => go(i + 1)} disabled={i === DATA_SLIDES.length - 1} aria-label="다음 장" className="absolute inset-y-0 right-0 flex w-1/5 items-center justify-end pr-3 text-dm-800 opacity-0 transition-opacity hover:opacity-100 disabled:hidden">
+          <span className="rounded-full bg-white/90 p-2 shadow"><ChevronRight className="h-7 w-7" /></span>
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="lg" onClick={() => go(i - 1)} disabled={i === 0}>
+          <ChevronLeft /> 이전
+        </Button>
+        <span className="min-w-[5rem] text-center text-lg font-bold tabular">
+          {i + 1} / {DATA_SLIDES.length}
+        </span>
+        <Button size="lg" onClick={() => go(i + 1)} disabled={i === DATA_SLIDES.length - 1}>
+          다음 <ChevronRight />
+        </Button>
+        <Button variant="ghost" onClick={full} className="ml-auto">
+          <Maximize /> 크게 보기
+        </Button>
+      </div>
+      {i + 1 === DOWNLOAD_SLIDE && (
+        <div className="fx-rise flex flex-wrap items-center gap-3 rounded-xl border-2 border-warn bg-warn/10 px-4 py-3">
+          <span className="font-bold">이 장에서 쓸 파일이에요. data.go.kr에서 받기 어려우면 여기서 바로 받아요.</span>
+          <CsvButton size="default" />
+        </div>
+      )}
+      <div ref={strip} className="flex gap-2 overflow-x-auto pb-2">
+        {DATA_SLIDES.map((src, k) => (
+          <button
+            key={k}
+            type="button"
+            data-i={k}
+            onClick={() => go(k)}
+            className={cn("relative w-28 shrink-0 overflow-hidden rounded-md border-2 bg-white", k === i ? "border-dm-600 ring-2 ring-dm-300" : "border-transparent opacity-70 hover:opacity-100")}
+            aria-label={`${k + 1}장으로`}
+          >
+            <img src={src} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+            <span className="absolute bottom-0 right-0 rounded-tl bg-black/60 px-1 text-xs text-white tabular">{k + 1}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function MorningData() {
   return (
     <div className="space-y-6">
       <StageHeader stage="morning_data" />
-      <LectureFollow />
+      <Section title="강의 슬라이드" desc="선생님 설명을 들으며 다음 버튼이나 ← → 키로 넘겨요">
+        <DataSlides />
+      </Section>
+      <Section title="실습 파일" icon={FileSpreadsheet} desc="슬라이드를 따라 엑셀에서 열어 실습해요">
+        <div className="flex flex-wrap items-center gap-4 rounded-xl border-2 border-dm-200 bg-dm-50 p-4">
+          <FileSpreadsheet className="h-12 w-12 shrink-0 text-ok" />
+          <div className="min-w-0 flex-1">
+            <div className="text-lg font-bold">{CSV_NAME}</div>
+            <div className="text-sm text-muted-foreground">공공데이터포털 · 전국 14,613곳 · 2.7MB · 누르면 내려받기 폴더에 저장돼요</div>
+          </div>
+          <CsvButton />
+        </div>
+        <Tip>받은 파일을 두 번 누르면 엑셀에서 열려요. 슬라이드 15장처럼 <b>서울특별시</b>만 골라 써요.</Tip>
+      </Section>
       <Section title="실습 메모">
         <MyNote stage="morning_data" />
       </Section>

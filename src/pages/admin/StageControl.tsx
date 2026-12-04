@@ -225,6 +225,7 @@ export function LecturePanel() {
       <CardContent className="space-y-4">
         <div className="space-y-1 text-sm text-muted-foreground">
           <p>PDF, PPT, PPTX, 이미지(PNG, JPG)를 올릴 수 있어요. 여러 파일은 파일 이름 순서대로 들어가요. 자료가 없으면 학생 화면에 "선생님 화면을 봐 주세요"가 떠요.</p>
+          <p><b className="text-foreground">여기 올린 자료는 오전 세션 2(Lovable) 화면에 나와요.</b> 오전 세션 1(데이터 분석)에는 강사 슬라이드 29장과 실습 CSV가 따로 들어가 있어서, 학생이 직접 넘기고 파일을 받아요.</p>
           <p>
             <b className="text-foreground">PDF를 권해요.</b> PDF는 장마다 나눠 올라가서 여기서 넘기면 학생 화면도 같이 넘어가요. PPT, PPTX는 한 덩어리로 올라가서 학생이 각자 넘겨 봐야 하고, 글꼴이나 애니메이션이 다르게 보일 수 있어요. PowerPoint에서 "다른 이름으로 저장 → PDF"로 바꿀 수 있어요.
           </p>
