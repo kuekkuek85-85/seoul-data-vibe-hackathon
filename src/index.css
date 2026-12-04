@@ -91,7 +91,7 @@
   }
 }
 
-/* 냥냥 오피스 (운영진 대시보드): 픽셀 고양이 움직임 */
+/* 이룸 오피스 (운영진 대시보드): 픽셀 동물 움직임 */
 .nyang-pixel { image-rendering: pixelated; }
 @keyframes nyang-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .nyang-idle { animation: nyang-bob 3.6s ease-in-out infinite; }

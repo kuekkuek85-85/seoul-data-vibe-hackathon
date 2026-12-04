@@ -8,8 +8,8 @@ import type { Team } from "@/lib/types";
 import { minutesSince, teamLabel } from "@/lib/utils";
 
 /* ──────────────────────────────────────────────────────────
-   냥냥 오피스 — 픽셀 2D 사무실 (장평문제해결연구소 냥냥 오피스를 해커톤에 맞게 옮김).
-   학생 한 명이 동물 한 마리(종류는 학생마다 랜덤, 색은 팀마다 같음).
+   이룸 오피스 — 픽셀 2D 사무실 (장평문제해결연구소 냥냥 오피스를 해커톤에 맞게 옮김).
+   학생 한 명이 동물 한 마리(종류는 학생마다 랜덤, 색은 팀마다 같음, 모두 파란 목도리).
    팀이 있는 단계의 방으로 걸어가고, 사람이 많은 방은 넓어진다.
    맵은 장평중 컴퓨터실 '이룸'처럼 밝은 회색 타일·크림색 벽·나무 벽·흰 책상.
    ────────────────────────────────────────────────────────── */
@@ -97,9 +97,9 @@ function layoutRooms(count: Record<ZoneId, number>): Record<ZoneId, Box> {
 
 /* ── 방 안 자리: 겹치지 않게 칸을 나누고, 모자라면 모두 같이 작아진다 ── */
 // 동물 한 마리가 차지하는 칸(크기 1일 때, px): 그림 36×33 + 그림자 + 이름표, 서성이는 움직임 여유까지
-const FOOT_W = 66;
-const FOOT_H = 64;
-const MAX_SCALE = 1; // 원래 크기의 75%(CELL 3)가 최대
+const FOOT_W = 64;
+const FOOT_H = 54;
+const MAX_SCALE = 1; // CELL 그대로가 최대
 const MIN_SCALE = 0.45;
 const WALL_ITEMS: FurnitureType[] = ["board", "chart", "screens"];
 type Area = { ax: number; ay: number; aw: number; ah: number };
@@ -135,7 +135,7 @@ const COLORS: Palette[] = [
   { b: "#ffcf21", d: "#c79700", e: "#22262e", l: "#fff4bf", p: "#7a5a12", i: "#ff9ec4", s: "#ecb400" },
   { b: "#3ecb63", d: "#1f8a3c", e: "#22262e", l: "#ccf3d5", p: "#1c5a2e", i: "#ff9ec4", s: "#27a74c" },
   { b: "#1fc9c9", d: "#128a8a", e: "#22262e", l: "#c3f4f4", p: "#145a5a", i: "#ff9ec4", s: "#15a8a8" },
-  { b: "#3d86fb", d: "#1a52ba", e: "#22262e", l: "#cfe0ff", p: "#1c3a7a", i: "#ff9ec4", s: "#2f6ed8" },
+  { b: "#b0784a", d: "#74441f", e: "#22262e", l: "#f1dcc6", p: "#4a2a12", i: "#ff9ec4", s: "#935e33" },
   { b: "#a95bf5", d: "#6c2fba", e: "#22262e", l: "#e7d4ff", p: "#3f1c7a", i: "#ff9ec4", s: "#8b47d8" },
   { b: "#ff5bb0", d: "#c2367f", e: "#22262e", l: "#ffd6ec", p: "#7a1c52", i: "#ffd0e8", s: "#ef479e" },
 ];
@@ -172,7 +172,13 @@ const ANIMALS: Animal[] = [
     "dbbppppppbbd", ".dbbbbbbbbd.", ".dbllllllbd.", "..dbbbbbbd..", ".ddb....bdd."] },
 ];
 
-const CELL = 3; // 픽셀 한 칸 (원래 4 → 75%)
+/** 목도리 자리: [행, 시작 열, 끝 열] — 모두 파란 목도리를 두른다 */
+const NECK: Record<string, [number, number, number]> = {
+  cat: [7, 3, 8], dog: [7, 3, 8], rabbit: [8, 2, 9], bear: [7, 2, 9], fox: [7, 3, 8],
+  pig: [7, 2, 9], chick: [6, 2, 9], penguin: [5, 2, 9], frog: [6, 1, 10],
+};
+const SCARF = { main: "#1d4ed8", stripe: "#3b82f6", dark: "#1e3a8a" };
+const CELL = 2.25; // 픽셀 한 칸 (원래 4 → 75% → 다시 75%)
 function PixelAnimal({ animal, pal, online = true, cell = CELL }: { animal: Animal; pal: Palette; online?: boolean; cell?: number }) {
   const color: Record<string, string> = { d: pal.d, b: pal.b, e: pal.e, l: pal.l, p: pal.p, i: pal.i, s: pal.s };
   const rects: ReactNode[] = [];
@@ -189,6 +195,16 @@ function PixelAnimal({ animal, pal, online = true, cell = CELL }: { animal: Anim
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges" className="nyang-pixel block">
       {rects}
+      {(() => {
+        const [r, x0, x1] = NECK[animal.key] ?? [7, 3, 8];
+        const out: ReactNode[] = [];
+        for (let x = x0; x <= x1; x++) out.push(<rect key={`sf${x}`} x={x * cell} y={r * cell} width={cell} height={cell} fill={x % 2 ? SCARF.main : SCARF.stripe} />);
+        out.push(<rect key="sfo" x={x0 * cell} y={r * cell} width={(x1 - x0 + 1) * cell} height={cell} fill="none" stroke={SCARF.dark} strokeWidth={cell / 4} />);
+        // 늘어진 끝자락
+        out.push(<rect key="sft1" x={(x1 - 1) * cell} y={(r + 1) * cell} width={cell} height={cell} fill={SCARF.main} />);
+        out.push(<rect key="sft2" x={(x1 - 1) * cell} y={(r + 2) * cell} width={cell} height={cell} fill={SCARF.dark} />);
+        return out;
+      })()}
       <g className={online ? "nyang-legA" : ""}>
         <rect x={2 * cell} y={fy} width={2 * cell} height={cell} fill={pal.d} />
         <rect x={8 * cell} y={fy} width={2 * cell} height={cell} fill={pal.d} />
@@ -446,7 +462,7 @@ function RoomBox({ room, box, count }: { room: Room; box: Box; count: number }) 
 
 interface LogEvent { id: string; t: number; dot: string; name: string; text: string }
 
-/** 운영진 대시보드 '냥냥 오피스' 탭 */
+/** 운영진 대시보드 '이룸 오피스' 탭 */
 export function Office({ data, onOpenTeam }: { data: Data; onOpenTeam: (id: string) => void }) {
   const { event } = useEvent();
   const [, setTick] = useState(0);
@@ -556,7 +572,7 @@ export function Office({ data, onOpenTeam }: { data: Data; onOpenTeam: (id: stri
   return (
     <div ref={rootRef} className="nyang-office overflow-auto rounded-2xl border border-[#e2dccb] bg-[#f6f3ea] p-2 text-slate-800 shadow-sm">
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[#e2dccb] bg-white px-4 py-2 text-xs font-bold">
-        <span className="flex items-center gap-1.5 text-sm font-black text-amber-600">🐾 냥냥 오피스</span>
+        <span className="flex items-center gap-1.5 text-sm font-black text-amber-600">🐾 이룸 오피스</span>
         <span className="text-emerald-600">● 실시간</span>
         <span className="text-slate-500">출근 <span className="text-slate-900">{joinedCount}</span>/{cats.length}</span>
         <span className="text-slate-500">활동 중 <span className="text-slate-900">{onlineCount}</span></span>
