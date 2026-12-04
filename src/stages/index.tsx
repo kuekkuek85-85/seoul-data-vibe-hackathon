@@ -6,7 +6,6 @@ import { Data } from "./Data";
 import { Plan } from "./Plan";
 import { BuildPlan } from "./BuildPlan";
 import { Build } from "./Build";
-import { Debug } from "./Debug";
 import { Present } from "./Present";
 import { Wrapup } from "./Wrapup";
 
@@ -19,7 +18,6 @@ const MAP: Record<StageKey, () => JSX.Element | null> = {
   plan: Plan,
   build_plan: BuildPlan,
   build: Build,
-  debug: Debug,
   present: Present,
   wrapup: Wrapup,
 };

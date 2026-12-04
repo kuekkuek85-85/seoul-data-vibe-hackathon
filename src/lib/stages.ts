@@ -2,7 +2,7 @@
 
 export type StageKey =
   | "checkin" | "morning_data" | "morning_lovable"
-  | "idea" | "data" | "plan" | "build_plan" | "build" | "debug" | "present" | "wrapup";
+  | "idea" | "data" | "plan" | "build_plan" | "build" | "present" | "wrapup";
 
 export type SelfCheck = string | { q: string; why: string };
 export const checkText = (c: SelfCheck) => (typeof c === "string" ? c : c.q);
@@ -55,13 +55,12 @@ export const STAGES: StageDef[] = [
     key: "build_plan", no: "6", name: "구현 계획", output: "구현 태스크 목록, 첫 프롬프트",
     selfChecks: ["태스크가 한 번에 확인할 만큼 작나요?", "첫 프롬프트에 화면, 데이터, 태스크 순서가 다 들어 있나요?", "태스크 순서대로 만들면 확인 기준을 하나씩 눌러 볼 수 있나요?"],
   },
-  { key: "build", no: "7", name: "구현(Lovable)", output: "프롬프트 기록, 결과 URL" },
   {
-    key: "debug", no: "8", name: "디버깅", output: "버그 카드, 확인 기준 점검",
+    key: "build", no: "7", name: "구현 & 디버깅", output: "프롬프트 기록, 화면 캡처, 확인 기준 점검, 버그 카드, 결과 URL",
     selfChecks: ["확인 기준을 모두 직접 눌러 봤나요?", "실패한 것은 버그 카드로 만들었나요?", "최종 결과 URL을 확정했나요?"],
   },
-  { key: "present", no: "9", name: "발표 및 공유", output: "발표 자료, 발표, 심사" },
-  { key: "wrapup", no: "10", name: "사후 설문·시상", output: "사후 설문, 시상" },
+  { key: "present", no: "8", name: "발표 및 공유", output: "발표 자료, 발표, 심사" },
+  { key: "wrapup", no: "9", name: "사후 설문·시상", output: "사후 설문, 시상" },
 ];
 
 export const STAGE_MAP = Object.fromEntries(STAGES.map((s) => [s.key, s])) as Record<StageKey, StageDef>;

@@ -12,7 +12,7 @@ import type { School, Team } from "@/lib/types";
 import { cn, fmtTime, minutesSince } from "@/lib/utils";
 
 type Data = ReturnType<typeof useAdminData>;
-const WORK_STAGES = STAGES.filter((s) => ["idea", "data", "plan", "build_plan", "build", "debug", "present"].includes(s.key));
+const WORK_STAGES = STAGES.filter((s) => ["idea", "data", "plan", "build_plan", "build", "present"].includes(s.key));
 
 /** 현황판: 18팀 카드 */
 export function Board({ data, schools, onOpenTeam }: { data: Data; schools: School[]; onOpenTeam: (id: string) => void }) {

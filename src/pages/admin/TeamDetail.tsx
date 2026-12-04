@@ -291,7 +291,7 @@ function MentorReview({ teamId, name, onDone }: { teamId: string; name: string; 
       <div className="font-bold">멘토 피드백 남기기</div>
       <div className="flex flex-wrap gap-2">
         <select className="h-10 rounded-md border bg-background px-3" value={stage} onChange={(e) => setStage(e.target.value)}>
-          {STAGES.filter((s) => ["idea", "data", "plan", "build_plan", "build", "debug"].includes(s.key)).map((s) => (
+          {STAGES.filter((s) => ["idea", "data", "plan", "build_plan", "build"].includes(s.key)).map((s) => (
             <option key={s.key} value={s.key}>
               {s.name}
             </option>

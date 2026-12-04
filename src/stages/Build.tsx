@@ -2,14 +2,18 @@ import { useRef, useState } from "react";
 import { Copy, FileUp } from "lucide-react";
 import { toast } from "sonner";
 import { ImageUpload } from "@/components/ImageUpload";
-import { SimpleDone } from "@/components/WriteFirst";
+import { WriteFirst } from "@/components/WriteFirst";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
+import { STAGE_MAP } from "@/lib/stages";
 import { run, supabase } from "@/lib/supabase";
 import type { Task } from "./BuildPlan";
+import { BugCards, CheckRun } from "./Debug";
+import type { Check } from "./Plan";
 import { Section, StageHeader } from "./ui";
 
 type PromptLog = { id: string; n: number; prompt: string; created_at: string };
@@ -232,31 +236,55 @@ export function ResultUrl({ final = false }: { final?: boolean }) {
 export function Build() {
   const { me } = useMe();
   const { rows: logs } = useTeamTable<PromptLog>("prompt_logs", me?.team.id);
-  const missing = [...(logs.length === 0 ? ["프롬프트 기록 올리기"] : []), ...(!me?.team.result_url ? ["결과 URL"] : [])];
+  const { rows: checks } = useTeamTable<Check>("acceptance_checks", me?.team.id);
+  const [tab, setTab] = useState("build");
+  const unchecked = checks.filter((c) => c.passed == null).length;
+  const missing = [
+    ...(logs.length === 0 ? ["프롬프트 기록 올리기(구현 탭)"] : []),
+    ...(unchecked ? [`확인 기준 ${unchecked}개 표시`] : []),
+    ...(!me?.team.result_url_final ? ["결과 URL 확정"] : []),
+  ];
   return (
     <div className="space-y-6">
       <StageHeader stage="build">
         <p className="mt-2 rounded-md bg-secondary/60 p-3 text-sm">
-          구현은 Lovable에서 해요. 결과를 직접 눌러 확인하면서 만들고, 프롬프트 기록은 다 만든 뒤 한 번에 뽑아서 올려요.
+          구현 탭에서 Lovable로 태스크를 하나씩 만들고, 다 만들면 프롬프트 기록을 한 번에 올려요. 디버깅 탭에서 확인 기준을 직접 눌러 보고, 안 되는 것은 버그 카드로 고친 뒤 결과 URL을 확정해요.
         </p>
       </StageHeader>
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <Section title="프롬프트 기록 (다 만든 뒤 한 번에)" desc="Lovable에 보낸 프롬프트를 파일 하나로 뽑아 올려요.">
-          <PromptExport />
-        </Section>
-        <div className="space-y-6">
-          <Section title="태스크 진행">
-            <TaskChecklist />
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="build">1. 구현</TabsTrigger>
+          <TabsTrigger value="debug">2. 디버깅</TabsTrigger>
+        </TabsList>
+        <TabsContent value="build" forceMount className="space-y-6 data-[state=inactive]:hidden">
+          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+            <Section title="프롬프트 기록 (다 만든 뒤 한 번에)" desc="Lovable에 보낸 프롬프트를 파일 하나로 뽑아 올려요.">
+              <PromptExport />
+            </Section>
+            <Section title="태스크 진행">
+              <TaskChecklist />
+            </Section>
+          </div>
+          <Section title="화면 캡처 (1장 이상)" desc="만든 앱 화면을 캡처해 올려요. 발표 자료에 쓸 수 있어요.">
+            <ImageUpload kind="capture" max={8} label="캡처" pasteable={tab === "build"} />
           </Section>
-          <Section title="결과 URL" desc="Lovable 미리보기 또는 게시 주소">
-            <ResultUrl />
+          <div className="flex justify-end">
+            <Button onClick={() => (setTab("debug"), window.scrollTo({ top: 0, behavior: "smooth" }))}>디버깅 탭으로 가기</Button>
+          </div>
+        </TabsContent>
+        <TabsContent value="debug" forceMount className="space-y-6 data-[state=inactive]:hidden">
+          <Section title="확인 기준 직접 눌러 보기" desc="기획 때 쓴 기준을 하나씩 직접 해 보고 통과·실패를 표시해요.">
+            <CheckRun />
           </Section>
-        </div>
-      </div>
-      <Section title="화면 캡처 (1장 이상)" desc="만든 앱 화면을 캡처해 올려요. 발표 자료에 쓸 수 있어요.">
-        <ImageUpload kind="capture" max={8} label="캡처" pasteable />
-      </Section>
-      <SimpleDone stage="build" ready={missing.length === 0} missing={missing} />
+          <Section title="버그 카드" desc="안 되는 것을 하나씩 적고, Lovable에 고쳐 달라고 한 뒤 결과를 적어요.">
+            <BugCards />
+          </Section>
+          <Section title="결과 URL" desc="Lovable 게시 주소를 넣고, 다 고쳤으면 최종 확정해요.">
+            <ResultUrl final />
+          </Section>
+          <WriteFirst def={STAGE_MAP.build} extraReady={{ ok: missing.length === 0, missing }} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
