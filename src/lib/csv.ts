@@ -9,7 +9,8 @@ export type ParsedCsv = {
   summary: Record<string, { min: number; max: number; mean: number; count: number }>;
 };
 
-export const MAX_CSV_BYTES = 5 * 1024 * 1024;
+export const MAX_CSV_MB = 50;
+export const MAX_CSV_BYTES = MAX_CSV_MB * 1024 * 1024;
 
 /**
  * 인코딩 자동 판별 (PRD 4-4).
@@ -40,7 +41,7 @@ const toNum = (s: string) => {
 };
 
 export async function parseCsvFile(file: File): Promise<ParsedCsv> {
-  if (file.size > MAX_CSV_BYTES) throw new Error("파일이 5MB보다 커요. 필요한 부분만 남겨서 다시 올려 주세요.");
+  if (file.size > MAX_CSV_BYTES) throw new Error(`파일이 ${MAX_CSV_MB}MB보다 커요. 필요한 열과 행만 남겨서 다시 올려 주세요.`);
   const buf = await file.arrayBuffer();
   const { text, encoding } = decodeKorean(buf);
   const res = Papa.parse<Record<string, string>>(text, { header: true, skipEmptyLines: "greedy", transformHeader: (h) => h.trim() });
@@ -61,10 +62,16 @@ export async function parseCsvFile(file: File): Promise<ParsedCsv> {
   for (const c of columns.filter((c) => c.numeric)) {
     const vals = rows.map((r) => toNum(r[c.name])).filter((n) => !Number.isNaN(n));
     if (!vals.length) continue;
-    const sum = vals.reduce((a, b) => a + b, 0);
+    // 행이 많으면 Math.min(...vals)가 터지므로 한 번 돌며 구한다
+    let min = Infinity, max = -Infinity, sum = 0;
+    for (const n of vals) {
+      if (n < min) min = n;
+      if (n > max) max = n;
+      sum += n;
+    }
     summary[c.name] = {
-      min: Math.min(...vals),
-      max: Math.max(...vals),
+      min,
+      max,
       mean: Math.round((sum / vals.length) * 100) / 100,
       count: vals.length,
     };

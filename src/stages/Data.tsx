@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
-import { parseCsvFile, decodeKorean, toNum, type ParsedCsv } from "@/lib/csv";
+import { MAX_CSV_MB, parseCsvFile, decodeKorean, toNum, type ParsedCsv } from "@/lib/csv";
 import { DATA_QUALITY, DATA_SITES, STAGE_MAP } from "@/lib/stages";
 import { run, supabase } from "@/lib/supabase";
 import Papa from "papaparse";
@@ -221,7 +221,7 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
       <div className="flex flex-wrap items-center gap-3">
         <Button asChild variant="default" disabled={busy}>
           <label className="cursor-pointer">
-            <FileUp /> {busy ? "읽는 중..." : "CSV 올리기 (5MB까지)"}
+            <FileUp /> {busy ? "읽는 중..." : `CSV 올리기 (${MAX_CSV_MB}MB까지)`}
             <input
               type="file"
               accept=".csv,text/csv"
