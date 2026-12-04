@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { STAGES, stageName } from "@/lib/stages";
 import { publicUrl, supabase } from "@/lib/supabase";
+import { AiReviewDiff } from "./AiReviewDiff";
 import { MemberContribution } from "./MemberContribution";
 import { fmtTime } from "@/lib/utils";
 
@@ -103,6 +104,7 @@ export function TeamDetail({
       </div>
 
       {mode === "admin" && <MemberContribution teamId={teamId} refreshKey={b} />}
+      {mode === "admin" && <AiReviewDiff teamId={teamId} refreshKey={b} />}
 
       <Card className="border-primary/40">
         <CardContent className="p-4">
