@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, Eraser, PenLine, Plus, Trash2, UserPlus, X } from "lucide-react";
+import { CheckCheck, ChevronRight, Eraser, PenLine, Plus, Trash2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { SignaturePad, type SignaturePadHandle } from "@/components/SignaturePad";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +19,25 @@ const hhmm = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("k
 const kindOrder = (k: string) => Math.max(0, STAFF_KINDS.indexOf(k as StaffKind));
 export const sortStaff = (rows: StaffRow[]) =>
   [...rows].sort((a, b) => kindOrder(a.kind) - kindOrder(b.kind) || a.affiliation.localeCompare(b.affiliation, "ko") || a.name.localeCompare(b.name, "ko"));
+
+/** 관리자가 한꺼번에 서명 처리할 때 쓰는 이름 서명 그림 (가로 600 × 세로 150 PNG) */
+function nameSignature(name: string) {
+  const c = document.createElement("canvas");
+  c.width = 600;
+  c.height = 150;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = "#111";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  let size = 96;
+  const font = (px: number) => `italic 700 ${px}px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+  ctx.font = font(size);
+  while (ctx.measureText(name).width > 540 && size > 30) ctx.font = font((size -= 4));
+  ctx.fillText(name, 300, 80);
+  return c.toDataURL("image/png");
+}
 
 /** 명단 + 서명을 읽는다 (운영진만) */
 export function useStaffAttendance() {
@@ -90,6 +109,23 @@ export function StaffAttendanceCard({ rows, reload }: { rows: StaffRow[]; reload
     if (error) return toast.error(`지우지 못했어요: ${error.message}`);
     reload();
   };
+  const unsigned = rows.filter((r) => !r.signature);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const signAll = async () => {
+    if (!unsigned.length) return toast.message("모두 서명했어요.");
+    if (!window.confirm(`아직 서명하지 않은 ${unsigned.length}명을 이름으로 한꺼번에 서명 처리할까요?
+서명 칸에는 각자의 이름이 들어가요. 잘못 넣은 분은 지우개 버튼으로 서명만 지울 수 있어요.`)) return;
+    setBulkBusy(true);
+    const now = new Date().toISOString();
+    const results = await Promise.all(
+      unsigned.map((r) => supabase.from("staff_attendance").update({ signature: nameSignature(r.name), signed_at: now }).eq("id", r.id)),
+    );
+    setBulkBusy(false);
+    const failed = results.filter((x) => x.error).length;
+    if (failed) toast.error(`${failed}명은 처리하지 못했어요: ${results.find((x) => x.error)?.error?.message}`);
+    else toast.success(`${unsigned.length}명을 서명 처리했어요.`);
+    reload();
+  };
   const firstUnsigned = rows.find((r) => !r.signature)?.id ?? rows[0]?.id ?? null;
 
   return (
@@ -108,8 +144,11 @@ export function StaffAttendanceCard({ rows, reload }: { rows: StaffRow[]; reload
           <Button variant="outline" size="sm" onClick={importJudges}>
             심사위원 불러오기
           </Button>
-          <Button className="ml-auto" disabled={!rows.length} onClick={() => setSigning(firstUnsigned)}>
-            <PenLine /> 차례로 서명 받기
+          <Button variant="outline" className="ml-auto" disabled={!rows.length} onClick={() => setSigning(firstUnsigned)} title="한 분씩 마우스로 직접 서명">
+            <PenLine /> 직접 서명 받기
+          </Button>
+          <Button disabled={!unsigned.length || bulkBusy} onClick={signAll}>
+            <CheckCheck /> {bulkBusy ? "처리하는 중..." : `한꺼번에 서명 처리 (${unsigned.length}명)`}
           </Button>
         </div>
 
