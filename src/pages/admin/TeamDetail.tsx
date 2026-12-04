@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { STAGES, stageName } from "@/lib/stages";
 import { publicUrl, supabase } from "@/lib/supabase";
+import { MemberContribution } from "./MemberContribution";
 import { fmtTime } from "@/lib/utils";
 
 type Bundle = {
@@ -100,6 +101,8 @@ export function TeamDetail({
           새로 고침
         </Button>
       </div>
+
+      {mode === "admin" && <MemberContribution teamId={teamId} refreshKey={b} />}
 
       <Card className="border-primary/40">
         <CardContent className="p-4">
@@ -255,7 +258,7 @@ export function TeamDetail({
       {mode !== "judge" && (
         <Card>
           <CardHeader>
-            <CardTitle>검토 이력 (자기·AI·멘토·동료)</CardTitle>
+            <CardTitle>검토 이력 (자기·AI·멘토)</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {b.reviews.map((r) => (
