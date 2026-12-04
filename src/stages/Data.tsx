@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
 import { parseCsvFile, decodeKorean, toNum, type ParsedCsv } from "@/lib/csv";
-import { DATA_SITES, STAGE_MAP } from "@/lib/stages";
+import { DATA_QUALITY, DATA_SITES, STAGE_MAP } from "@/lib/stages";
 import { run, supabase } from "@/lib/supabase";
 import Papa from "papaparse";
 import { Section, StageHeader } from "./ui";
@@ -126,12 +126,7 @@ function Field({ label, defaultValue, placeholder, onSave }: { label: string; de
 }
 
 // ---------- (2) 데이터 살펴보기 ----------
-const QUALITY = [
-  { key: "period", label: "기간이 내 문제에 맞나요?" },
-  { key: "blanks", label: "빈칸이나 이상한 값을 확인했나요?" },
-  { key: "units", label: "단위가 섞여 있지 않나요?" },
-  { key: "privacy", label: "개인정보가 들어 있지 않나요?" },
-];
+const QUALITY = DATA_QUALITY;
 
 function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void }) {
   const { me } = useMe();
@@ -317,9 +312,12 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
             <ul className="space-y-1.5">
               {QUALITY.map((q) => (
                 <li key={q.key}>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" className="h-5 w-5" checked={!!qc[q.key]} onChange={() => toggleQ(q.key)} />
-                    {q.label}
+                  <label className="flex items-start gap-2">
+                    <input type="checkbox" className="mt-1 h-5 w-5" checked={!!qc[q.key]} onChange={() => toggleQ(q.key)} />
+                    <span>
+                      {q.q}
+                      <span className="block text-sm text-muted-foreground">{q.why}</span>
+                    </span>
                   </label>
                 </li>
               ))}

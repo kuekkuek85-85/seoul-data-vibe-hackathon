@@ -11,7 +11,7 @@ import { useMe } from "@/hooks/useMe";
 import { useEvent } from "@/hooks/useEvent";
 import { useTeamTable } from "@/hooks/useTeamTable";
 import { callFn, run, supabase } from "@/lib/supabase";
-import type { StageDef } from "@/lib/stages";
+import { checkText, checkWhy, type StageDef } from "@/lib/stages";
 import type { Feedback, StageState } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -137,11 +137,14 @@ export function WriteFirst({
           <section>
             <h4 className="mb-2 font-bold">자기 점검</h4>
             <ul className="space-y-2">
-              {selfList.map((q, i) => (
-                <li key={q}>
+              {selfList.map((c, i) => (
+                <li key={checkText(c)}>
                   <label className="flex cursor-pointer items-start gap-2">
                     <input type="checkbox" className="mt-1 h-5 w-5" checked={!!checks[i]} onChange={() => toggle(i)} />
-                    <span>{q}</span>
+                    <span>
+                      {checkText(c)}
+                      {checkWhy(c) && <span className="block text-sm text-muted-foreground">{checkWhy(c)}</span>}
+                    </span>
                   </label>
                 </li>
               ))}

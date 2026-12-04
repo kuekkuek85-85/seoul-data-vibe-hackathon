@@ -4,6 +4,18 @@ export type StageKey =
   | "checkin" | "morning_data" | "morning_lovable"
   | "idea" | "data" | "plan" | "build_plan" | "build" | "debug" | "present" | "wrapup";
 
+export type SelfCheck = string | { q: string; why: string };
+export const checkText = (c: SelfCheck) => (typeof c === "string" ? c : c.q);
+export const checkWhy = (c: SelfCheck) => (typeof c === "string" ? undefined : c.why);
+
+/** 데이터 점검 4가지. 데이터 단계의 '살펴보기' 탭과 자기 점검에서 같이 쓴다 */
+export const DATA_QUALITY = [
+  { key: "period", q: "데이터가 언제 기준인지 확인했고, 우리 문제와 같은 시기인가요?", why: "요즘 문제를 10년 전 자료로 말하면 지금과 다를 수 있어요." },
+  { key: "blanks", q: "빈칸이나 이상한 값을 확인했나요?", why: "빈칸을 0으로 읽거나 잘못 입력된 값이 섞이면 결과가 틀어져요." },
+  { key: "units", q: "비교하는 숫자들의 단위가 같나요?", why: "'명'과 '천 명', '원'과 '백만 원'이 섞이면 큰 값이 작아 보이고 그래프가 틀려요." },
+  { key: "privacy", q: "한 사람을 알아볼 수 있는 정보(이름, 전화번호, 자세한 주소)는 빼고 쓰나요?", why: "만든 앱은 누구나 볼 수 있어서, 들어간 사람에게 피해가 갈 수 있어요." },
+];
+
 export type StageDef = {
   key: StageKey;
   no: string; // 화면에 보이는 순서 번호
@@ -11,7 +23,8 @@ export type StageDef = {
   output: string;
   /** 직접 쓰기 단계에서 AI 버튼이 열리려면 채워야 하는 칸 */
   required?: string[];
-  selfChecks?: string[];
+  /** 자기 점검. why가 있으면 질문 아래 작은 글씨로 이유를 보여 준다 */
+  selfChecks?: SelfCheck[];
   aiFn?: "ai-feedback" | "data-summary-feedback";
   mentorRequired?: boolean;
 };
@@ -29,7 +42,7 @@ export const STAGES: StageDef[] = [
   {
     key: "data", no: "4", name: "데이터 탐색·분석", output: "출처 카드, 열 설명, 그래프, 인사이트",
     required: ["analysis_questions", "insight"],
-    selfChecks: ["기간이 내 문제에 맞나요?", "빈칸이나 이상한 값을 확인했나요?", "단위가 섞여 있지 않나요?", "개인정보가 들어 있지 않나요?"],
+    selfChecks: DATA_QUALITY.map(({ q, why }) => ({ q, why })),
     aiFn: "data-summary-feedback",
   },
   {
