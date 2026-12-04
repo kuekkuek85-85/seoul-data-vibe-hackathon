@@ -5,11 +5,16 @@ import { useMe } from "./useMe";
 
 type Presence = { pid: string; name: string; field: string | null };
 
+export type SaveResult = { status: "saved" | "conflict"; entry: Entry };
+
 type Ctx = {
   stage: string;
+  teamId?: string;
   entries: Record<string, Entry>;
   value: (field: string) => string;
-  save: (field: string, value: string) => Promise<void>;
+  /** base: 내가 보고 쓰기 시작한 판의 updated_at. 그 뒤 팀원이 저장했으면 덮어쓰지 않고 conflict */
+  save: (field: string, value: string, base?: string | null) => Promise<SaveResult>;
+  memberName: (pid: string | null | undefined) => string;
   editingOthers: (field: string) => string[];
   setEditing: (field: string | null) => void;
   loaded: boolean;
@@ -23,7 +28,8 @@ const EntriesCtx = createContext<Ctx | null>(null);
 
 /**
  * 한 단계의 칸 값들. 팀원이 동시에 쓰므로:
- *  - 칸 단위 저장(마지막 저장이 남음)
+ *  - 칸 단위 저장. 내가 쓰는 사이 팀원이 먼저 저장했으면 덮어쓰지 않고 충돌로 알려 준다
+ *  - 덮어써진 글과 충돌 난 글은 entry_versions에 남아 "이전 글"에서 되돌릴 수 있다
  *  - Realtime으로 다른 팀원이 저장한 값을 받아 옴
  *  - Presence로 "○○이 쓰는 중" 표시
  */
@@ -92,14 +98,23 @@ export function EntriesProvider({ stage, children }: { stage: string; children: 
     };
   }, [teamId, stage, pid, pname]);
 
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
   const save = useCallback(
-    async (field: string, value: string) => {
-      const { data, error } = await supabase.rpc("save_entry", { p_stage: stage, p_field: field, p_value: value });
+    async (field: string, value: string, base?: string | null) => {
+      // base를 안 주면 (버튼으로 통째로 바꾸기 등) 지금 화면에 보이는 판을 기준으로 삼는다
+      const b = base === undefined ? (entriesRef.current[field]?.updated_at ?? null) : base;
+      const { data, error } = await supabase.rpc("save_entry_checked", { p_stage: stage, p_field: field, p_value: value, p_base: b });
       if (error) throw error;
-      if (data) setEntries((prev) => ({ ...prev, [field]: data as Entry }));
+      const res = data as SaveResult;
+      if (res?.entry) setEntries((prev) => ({ ...prev, [field]: res.entry }));
+      return res;
     },
     [stage],
   );
+
+  const members = me?.members;
+  const memberName = useCallback((id: string | null | undefined) => members?.find((m) => m.id === id)?.name ?? "팀원", [members]);
 
   const setEditing = useCallback(
     (field: string | null) => {
@@ -127,8 +142,8 @@ export function EntriesProvider({ stage, children }: { stage: string; children: 
   }, []);
 
   const ctx = useMemo(
-    () => ({ stage, entries, value, save, editingOthers, setEditing, loaded, registerFlush, flushAll }),
-    [stage, entries, value, save, editingOthers, setEditing, loaded, registerFlush, flushAll],
+    () => ({ stage, teamId, entries, value, save, memberName, editingOthers, setEditing, loaded, registerFlush, flushAll }),
+    [stage, teamId, entries, value, save, memberName, editingOthers, setEditing, loaded, registerFlush, flushAll],
   );
   return <EntriesCtx.Provider value={ctx}>{children}</EntriesCtx.Provider>;
 }
@@ -139,33 +154,52 @@ export function useEntries() {
   return c;
 }
 
-/** 칸 하나: 로컬 입력 + 입력 멈추고 1초 뒤 자동 저장 */
+export type Conflict = { theirs: string; by: string; at: string; mine: string };
+export type FieldStatus = "idle" | "saving" | "saved" | "error" | "kicked" | "closed";
+
+/** 칸 하나: 로컬 입력 + 입력 멈추고 1초 뒤 자동 저장 + 충돌 처리 */
 export function useField(field: string) {
-  const { entries, save, editingOthers, setEditing, registerFlush } = useEntries();
-  const remote = entries[field]?.current ?? "";
+  const { entries, save, memberName, editingOthers, setEditing, registerFlush } = useEntries();
+  const entry = entries[field];
+  const remote = entry?.current ?? "";
   const [local, setLocal] = useState(remote);
-  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const focused = useRef(false);
+  const [status, setStatus] = useState<FieldStatus>("idle");
+  const [conflict, setConflict] = useState<Conflict | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const pending = useRef<string | null>(null);
+  /** 지금 내 화면 글이 기준으로 삼는 서버 판 */
+  const base = useRef<string | null>(entry?.updated_at ?? null);
+  const conflictRef = useRef<Conflict | null>(null);
+  conflictRef.current = conflict;
 
-  // 다른 팀원이 저장한 값은, 내가 쓰고 있지 않을 때만 받아 온다
+  // 팀원이 저장한 값은, 내가 저장 안 한 글이 없을 때만 받아 온다
   useEffect(() => {
-    if (!focused.current && pending.current == null) setLocal(remote);
-  }, [remote]);
+    if (pending.current == null && !conflictRef.current) {
+      setLocal(remote);
+      base.current = entry?.updated_at ?? null;
+    }
+  }, [remote, entry?.updated_at]);
 
   const flush = useCallback(async () => {
-    if (pending.current == null) return;
+    if (pending.current == null || conflictRef.current) return;
     const v = pending.current;
     setStatus("saving");
     try {
-      await save(field, v);
+      const res = await save(field, v, base.current);
+      if (res.status === "conflict") {
+        pending.current = null;
+        setConflict({ theirs: res.entry.current ?? "", by: memberName(res.entry.edited_by), at: res.entry.updated_at, mine: v });
+        setStatus("idle");
+        return;
+      }
+      base.current = res.entry.updated_at;
       if (pending.current === v) pending.current = null;
       setStatus("saved");
-    } catch {
-      setStatus("error");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
+      setStatus(msg.includes("not joined") ? "kicked" : msg.includes("stage closed") ? "closed" : "error");
     }
-  }, [field, save]);
+  }, [field, save, memberName]);
 
   // AI 버튼 등이 "지금 쓰던 글 먼저 저장"을 요청할 수 있게 등록
   useEffect(
@@ -179,10 +213,42 @@ export function useField(field: string) {
 
   const onChange = (v: string) => {
     setLocal(v);
-    pending.current = v;
     setStatus("idle");
     clearTimeout(timer.current);
+    if (conflictRef.current) {
+      // 충돌을 고르기 전에는 자동 저장하지 않고 내 글만 갱신
+      setConflict({ ...conflictRef.current, mine: v });
+      return;
+    }
+    pending.current = v;
     timer.current = setTimeout(flush, 1000);
+  };
+
+  /** 충돌 해결: 둘 다 / 내 글 / 팀원 글 */
+  const resolve = (choice: "both" | "mine" | "theirs") => {
+    const c = conflictRef.current;
+    if (!c) return;
+    const text = choice === "both" ? [c.theirs.trimEnd(), c.mine.trim()].filter(Boolean).join("\n") : choice === "mine" ? c.mine : c.theirs;
+    base.current = c.at;
+    conflictRef.current = null;
+    setConflict(null);
+    setLocal(text);
+    if (text === c.theirs) {
+      pending.current = null;
+      setStatus("saved");
+      return;
+    }
+    pending.current = text;
+    void flush();
+  };
+
+  /** 이전 글로 되돌리기 */
+  const restore = (text: string) => {
+    if (conflictRef.current) return;
+    setLocal(text);
+    pending.current = text;
+    clearTimeout(timer.current);
+    void flush();
   };
 
   useEffect(() => () => {
@@ -194,13 +260,12 @@ export function useField(field: string) {
     value: local,
     onChange,
     status,
+    conflict,
+    resolve,
+    restore,
     others: editingOthers(field),
-    onFocus: () => {
-      focused.current = true;
-      setEditing(field);
-    },
+    onFocus: () => setEditing(field),
     onBlur: () => {
-      focused.current = false;
       setEditing(null);
       clearTimeout(timer.current);
       void flush();
