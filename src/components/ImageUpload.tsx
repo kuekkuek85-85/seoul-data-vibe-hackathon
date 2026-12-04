@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { publicUrl, run, supabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
 
@@ -24,27 +25,70 @@ export async function saveTeamImage(teamId: string, kind: ChartRow["kind"], blob
 }
 
 /** allowUpload=false면 올리기 버튼 없이 목록(설명 고치기·지우기)만 보여 준다 */
-export function ImageUpload({ kind, max = 3, label, allowUpload = true }: { kind: ChartRow["kind"]; max?: number; label: string; allowUpload?: boolean }) {
+/** pasteable이면 화면 어디서든 Ctrl+V로 캡처 이미지를 바로 올린다 (한 화면에 하나만 켤 것) */
+export function ImageUpload({
+  kind,
+  max = 3,
+  label,
+  allowUpload = true,
+  pasteable = false,
+}: {
+  kind: ChartRow["kind"];
+  max?: number;
+  label: string;
+  allowUpload?: boolean;
+  pasteable?: boolean;
+}) {
   const { me } = useMe();
   const { rows, reload } = useTeamTable<ChartRow>("charts", me?.team.id ?? undefined, { filter: { kind } });
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
-  const upload = async (file: File) => {
-    if (!me) return;
-    if (!file.type.startsWith("image/")) return toast.error("이미지 파일만 올릴 수 있어요.");
-    if (file.size > 10 * 1024 * 1024) return toast.error("10MB보다 작은 이미지로 올려 주세요.");
-    setBusy(true);
-    const ext = file.name.split(".").pop() ?? "png";
-    const path = `${me.team.id}/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from(BUCKET[kind]).upload(path, file, { upsert: false });
-    if (error) {
-      setBusy(false);
-      return toast.error("올리지 못했어요. 다시 해 볼까요?");
-    }
-    await run(supabase.from("charts").insert({ team_id: me.team.id, kind, storage_path: path, caption: "" }), reload);
-    setBusy(false);
+  const [drag, setDrag] = useState(false);
+  const countRef = useRef(rows.length);
+  countRef.current = rows.length;
+
+  const uploadOne = async (file: File) => {
+    if (!me) return false;
+    if (!file.type.startsWith("image/")) return toast.error("이미지 파일만 올릴 수 있어요."), false;
+    if (file.size > 10 * 1024 * 1024) return toast.error("10MB보다 작은 이미지로 올려 주세요."), false;
+    const ext = (file.type.split("/")[1] || file.name.split(".").pop() || "png").replace("jpeg", "jpg");
+    const path = `${me.team.id}/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
+    const { error } = await supabase.storage.from(BUCKET[kind]).upload(path, file, { upsert: false, contentType: file.type });
+    if (error) return toast.error("올리지 못했어요. 다시 해 볼까요?"), false;
+    const { error: e2 } = await supabase.from("charts").insert({ team_id: me.team.id, kind, storage_path: path, caption: "" });
+    if (e2) return toast.error("올리지 못했어요. 다시 해 볼까요?"), false;
+    return true;
   };
+
+  const uploadMany = async (files: File[]) => {
+    const imgs = files.filter((f) => f.type.startsWith("image/"));
+    if (!imgs.length) return toast.error("이미지 파일만 올릴 수 있어요.");
+    const room = max - countRef.current;
+    if (room <= 0) return toast.error(`${max}장까지 올릴 수 있어요. 하나를 지우고 올려 주세요.`);
+    if (imgs.length > room) toast(`${max}장까지라 ${room}장만 올려요.`);
+    setBusy(true);
+    let ok = 0;
+    for (const f of imgs.slice(0, room)) if (await uploadOne(f)) ok++;
+    setBusy(false);
+    await reload();
+    if (ok) toast.success(`이미지 ${ok}장을 올렸어요.`);
+  };
+
+  // Win+Shift+S 캡처 후 Ctrl+V
+  const pasteRef = useRef(uploadMany);
+  pasteRef.current = uploadMany;
+  useEffect(() => {
+    if (!pasteable || !allowUpload) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+      if (!files.length) return;
+      e.preventDefault();
+      pasteRef.current(files);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [pasteable, allowUpload]);
 
   const remove = async (r: ChartRow) => {
     await supabase.storage.from(BUCKET[kind]).remove([r.storage_path]);
@@ -66,14 +110,39 @@ export function ImageUpload({ kind, max = 3, label, allowUpload = true }: { kind
           ref={input}
           type="file"
           accept="image/*"
+          multiple
           hidden
           onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) upload(f);
+            if (e.target.files?.length) uploadMany([...e.target.files]);
             e.target.value = "";
           }}
         />
       </div>
+      {pasteable && allowUpload && rows.length < max && (
+        <div
+          className={cn(
+            "rounded-md border-2 border-dashed p-4 text-center text-sm text-muted-foreground transition-colors",
+            drag && "border-primary bg-primary/5 text-foreground",
+          )}
+          onDragOver={(e) => (e.preventDefault(), setDrag(true))}
+          onDragLeave={() => setDrag(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            uploadMany([...e.dataTransfer.files]);
+          }}
+        >
+          {busy ? (
+            "올리는 중..."
+          ) : (
+            <>
+              <b className="text-foreground">Win + Shift + S</b>로 화면을 캡처한 뒤 이 화면에서 <b className="text-foreground">Ctrl + V</b> 하면 바로 올라가요.
+              <br />
+              이미지 파일을 여기로 끌어다 놓아도 돼요.
+            </>
+          )}
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((r) => (
           <div key={r.id} className="space-y-2 rounded-md border p-2">

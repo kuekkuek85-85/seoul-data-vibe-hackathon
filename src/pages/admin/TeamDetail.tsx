@@ -237,17 +237,13 @@ export function TeamDetail({
       <Card>
         <CardHeader>
           <CardTitle>
-            프롬프트 기록 ({b.prompts.length}){" "}
-            <span className="text-sm font-normal text-muted-foreground">
-              됐다 {b.prompts.filter((p) => p.result === "ok").length} · 일부 {b.prompts.filter((p) => p.result === "partial").length} · 안 됐다{" "}
-              {b.prompts.filter((p) => p.result === "fail").length}
-            </span>
+            프롬프트 기록 ({b.prompts.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="max-h-96 space-y-2 overflow-auto text-sm">
           {b.prompts.map((p) => (
             <div key={p.id} className="rounded bg-muted/60 p-2">
-              <b>#{p.n}</b> {fmtTime(p.created_at)} · {p.result ?? "-"}
+              <b>#{p.n}</b>{p.result && ` · ${p.result}`}
               <div className="line-clamp-3 whitespace-pre-wrap">{p.prompt}</div>
               {p.review_note && <div className="text-muted-foreground">고친 점: {p.review_note}</div>}
             </div>

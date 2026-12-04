@@ -12,7 +12,6 @@ type Row = {
   chars: number;
   fields: number;
   stages: [string, number][];
-  prompts: number;
   helps: number;
 };
 
@@ -20,10 +19,9 @@ const HIST_CAP = 60; // save_entry가 칸마다 최근 60번만 남긴다
 
 /** 칸 저장 기록(entries.history)으로 팀원별 입력량을 센다. 운영진 화면 전용. */
 async function load(teamId: string): Promise<{ rows: Row[]; unknownSaves: number }> {
-  const [mem, ent, pr, hr] = await Promise.all([
+  const [mem, ent, hr] = await Promise.all([
     supabase.from("participants").select("id, name, student_no, last_active_at, auth_uid").eq("team_id", teamId).order("student_no"),
     supabase.from("entries").select("stage, field_key, history").eq("team_id", teamId),
-    supabase.from("prompt_logs").select("author_participant_id").eq("team_id", teamId),
     supabase.from("help_requests").select("participant_id").eq("team_id", teamId),
   ]);
   const members = (mem.data ?? []) as Member[];
@@ -53,7 +51,6 @@ async function load(teamId: string): Promise<{ rows: Row[]; unknownSaves: number
       chars: a.chars,
       fields: a.fields.size,
       stages: [...a.stages.entries()].sort((x, y) => y[1] - x[1]),
-      prompts: count(pr.data, "author_participant_id", m.id),
       helps: count(hr.data, "participant_id", m.id),
     };
   });
@@ -88,7 +85,6 @@ export function MemberContribution({ teamId, refreshKey }: { teamId: string; ref
                   <th className="py-2 pr-3 text-right">저장</th>
                   <th className="py-2 pr-3 text-right">쓴 칸</th>
                   <th className="py-2 pr-3">많이 쓴 단계</th>
-                  <th className="py-2 pr-3 text-right">프롬프트 기록</th>
                   <th className="py-2 pr-3 text-right">도움 요청</th>
                   <th className="py-2">마지막 활동</th>
                 </tr>
@@ -116,7 +112,6 @@ export function MemberContribution({ teamId, refreshKey }: { teamId: string; ref
                       <td className="py-2 pr-3 text-xs">
                         {r.stages.slice(0, 3).map(([k, n]) => `${stageName(k)} ${n}`).join(" · ") || "-"}
                       </td>
-                      <td className="tabular py-2 pr-3 text-right">{r.prompts}</td>
                       <td className="tabular py-2 pr-3 text-right">{r.helps}</td>
                       <td className="py-2">{fmtTime(r.m.last_active_at)}</td>
                     </tr>
@@ -127,7 +122,7 @@ export function MemberContribution({ teamId, refreshKey }: { teamId: string; ref
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          글 칸을 저장할 때마다 남는 기록으로 셉니다. 노트북 한 대로 같이 쓰면 그 기기로 들어온 학생에게 모두 잡혀요. 출처 카드·태스크·확인 기준·버그 카드는 쓴 사람이 남지 않아 빠져요.
+          글 칸을 저장할 때마다 남는 기록으로 셉니다. 노트북 한 대로 같이 쓰면 그 기기로 들어온 학생에게 모두 잡혀요. 출처 카드·태스크·확인 기준·버그 카드·프롬프트 기록(팀이 한 번에 올림)은 쓴 사람이 남지 않아 빠져요.
           {data && data.unknownSaves > 0 && ` 쓴 사람을 알 수 없는 저장 ${data.unknownSaves}번은 빠졌어요.`}
         </p>
       </CardContent>

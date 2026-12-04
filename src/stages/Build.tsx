@@ -1,87 +1,162 @@
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useRef, useState } from "react";
+import { Copy, FileUp } from "lucide-react";
 import { toast } from "sonner";
 import { ImageUpload } from "@/components/ImageUpload";
 import { SimpleDone } from "@/components/WriteFirst";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
 import { run, supabase } from "@/lib/supabase";
-import { fmtTime } from "@/lib/utils";
 import type { Task } from "./BuildPlan";
 import { Section, StageHeader } from "./ui";
 
-type PromptLog = { id: string; n: number; prompt: string; task_id: string | null; result: "ok" | "partial" | "fail" | null; review_note: string | null; created_at: string };
+type PromptLog = { id: string; n: number; prompt: string; created_at: string };
 
-const RESULTS = [
-  { key: "ok", label: "됐다" },
-  { key: "partial", label: "일부" },
-  { key: "fail", label: "안 됐다" },
-] as const;
+/** 다 만든 뒤 Lovable 채팅에 붙여 넣어 지금까지 보낸 프롬프트를 md로 뽑는 프롬프트 */
+export const EXPORT_PROMPT = `이 프로젝트를 만들면서 내가 너에게 보낸 요청(프롬프트)을 처음부터 끝까지 빠짐없이, 보낸 순서대로 정리해 줘.
 
-function PromptLogBook() {
+규칙
+- 내가 쓴 문장을 고치거나 요약하지 말고 그대로 옮겨 줘. 아주 길면 앞부분만 쓰고 끝에 (생략)을 붙여 줘.
+- 네 답변, 코드, 설명은 넣지 마.
+- 프로젝트에 prompts.md 파일로 만들고, 같은 내용을 채팅에도 코드 블록 하나로 보여 줘.
+- 앱 화면이나 기능은 바꾸지 마.
+
+형식
+# 프롬프트 기록
+## 1
+(첫 번째로 보낸 프롬프트)
+## 2
+(두 번째로 보낸 프롬프트)`;
+
+const MAX_MD_BYTES = 1024 * 1024;
+const PASTE_HINT = ["# 프롬프트 기록", "## 1", "..."].join("\n");
+
+/** "## 번호" 제목으로 나뉜 md를 프롬프트 목록으로 바꾼다. 제목이 없으면 통째로 1개. */
+export function parsePromptMd(md: string): string[] {
+  const text = md.replace(/\r\n/g, "\n").replace(/^```[a-z]*\s*$/gim, "");
+  const items: string[] = [];
+  let cur: string[] | null = null;
+  for (const line of text.split("\n")) {
+    if (/^#{2,3}\s*\d+\s*\.?\s*$/.test(line)) {
+      if (cur) items.push(cur.join("\n").trim());
+      cur = [];
+      continue;
+    }
+    if (cur) cur.push(line);
+  }
+  if (cur) items.push(cur.join("\n").trim());
+  const out = items.filter(Boolean);
+  if (out.length) return out;
+  const whole = text.replace(/^#\s.*$/m, "").trim();
+  return whole ? [whole] : [];
+}
+
+/** 프롬프트 기록: 다 만든 뒤 한 번에 뽑아서 올린다 */
+function PromptExport() {
   const { me } = useMe();
-  const { rows, reload } = useTeamTable<PromptLog>("prompt_logs", me?.team.id, { order: "n", ascending: false });
-  const { rows: tasks } = useTeamTable<Task>("tasks", me?.team.id, { order: "order" });
-  const [prompt, setPrompt] = useState("");
-  const [taskId, setTaskId] = useState("");
+  const { rows, reload } = useTeamTable<PromptLog>("prompt_logs", me?.team.id, { order: "n" });
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [paste, setPaste] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
 
-  const add = async () => {
-    if (!prompt.trim() || !me) return;
-    const n = (rows[0]?.n ?? 0) + 1;
-    const { error } = await supabase.from("prompt_logs").insert({
-      team_id: me.team.id,
-      n,
-      prompt: prompt.trim(),
-      task_id: taskId || null,
-      author_participant_id: me.participant.id,
-    });
-    if (error) return toast.error("기록하지 못했어요.");
-    await supabase.from("teams").update({ last_activity_at: new Date().toISOString() }).eq("id", me.team.id);
-    setPrompt("");
+  const save = async (md: string) => {
+    if (!me) return;
+    const items = parsePromptMd(md);
+    if (!items.length) return toast.error("프롬프트를 찾지 못했어요. Lovable이 만든 내용을 그대로 올려 주세요.");
+    if (rows.length && !confirm(`이미 올린 프롬프트 ${rows.length}개를 새 파일의 ${items.length}개로 바꿔요. 계속할까요?`)) return;
+    setBusy(true);
+    try {
+      const del = await supabase.from("prompt_logs").delete().eq("team_id", me.team.id);
+      if (del.error) throw del.error;
+      const ins = await supabase.from("prompt_logs").insert(
+        items.map((prompt, i) => ({ team_id: me.team.id, n: i + 1, prompt, author_participant_id: me.participant.id })),
+      );
+      if (ins.error) throw ins.error;
+      await supabase.from("teams").update({ last_activity_at: new Date().toISOString() }).eq("id", me.team.id);
+      toast.success(`프롬프트 ${items.length}개를 올렸어요.`);
+      setPaste("");
+      setOpen(true);
+      await reload();
+    } catch {
+      toast.error("올리지 못했어요. 다시 해 볼까요?");
+    } finally {
+      setBusy(false);
+    }
   };
-  const upd = (id: string, patch: Partial<PromptLog>) => run(supabase.from("prompt_logs").update(patch).eq("id", id), reload);
+
+  const onFile = async (f: File) => {
+    if (f.size > MAX_MD_BYTES) return toast.error("1MB보다 작은 파일로 올려 주세요.");
+    if (!/\.(md|txt|markdown)$/i.test(f.name)) return toast.error("md 또는 txt 파일을 올려 주세요.");
+    await save(await f.text());
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2 rounded-md border p-3">
-        <Label>Lovable에 넣은 프롬프트 (붙여 넣기)</Label>
-        <Textarea rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
-        <div className="flex flex-wrap gap-2">
-          <select className="h-10 flex-1 rounded-md border bg-background px-3" value={taskId} onChange={(e) => setTaskId(e.target.value)}>
-            <option value="">연결된 태스크 (선택)</option>
-            {tasks.map((t, i) => (
-              <option key={t.id} value={t.id}>
-                {i + 1}. {t.title}
-              </option>
-            ))}
-          </select>
-          <Button onClick={add}>
-            <Plus /> 기록하기
+    <div className="space-y-5">
+      <ol className="space-y-4">
+        <li className="space-y-2">
+          <div className="font-semibold">1. 앱을 다 만들면, 아래 프롬프트를 Lovable 채팅에 붙여 넣어요.</div>
+          <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 font-sans text-sm">{EXPORT_PROMPT}</pre>
+          <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(EXPORT_PROMPT).then(() => toast.success("복사했어요. Lovable 채팅에 붙여 넣어요."))}>
+            <Copy /> 프롬프트 복사
           </Button>
-        </div>
-      </div>
-      {rows.map((r) => (
-        <div key={r.id} className="space-y-2 rounded-md border p-3">
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span className="font-bold text-foreground">#{r.n}</span>
-            <span>{fmtTime(r.created_at)}</span>
-          </div>
-          <pre className="whitespace-pre-wrap rounded bg-muted p-2 font-sans text-sm">{r.prompt}</pre>
+        </li>
+        <li className="space-y-1">
+          <div className="font-semibold">2. Lovable이 prompts.md 파일과 같은 내용의 코드 블록을 만들어 줘요.</div>
+          <p className="text-sm text-muted-foreground">
+            빠진 프롬프트가 있으면 "○번 다음에 보낸 요청이 빠졌어" 하고 한 번 더 부탁해요. 파일을 받기 어려우면 채팅의 코드 블록을 복사해 메모장에 붙여 넣고 prompts.md로 저장해요.
+          </p>
+        </li>
+        <li className="space-y-2">
+          <div className="font-semibold">3. 파일을 올려요. (다시 올리면 새 파일로 바뀌어요)</div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold">결과</span>
-            {RESULTS.map((x) => (
-              <Button key={x.key} size="sm" variant={r.result === x.key ? "default" : "outline"} onClick={() => upd(r.id, { result: x.key })}>
-                {x.label}
-              </Button>
-            ))}
+            <Button onClick={() => fileRef.current?.click()} disabled={busy}>
+              <FileUp /> {busy ? "올리는 중..." : "prompts.md 올리기"}
+            </Button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".md,.txt,.markdown,text/markdown,text/plain"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onFile(f);
+                e.target.value = "";
+              }}
+            />
+            <span className="text-sm text-muted-foreground">파일 대신 아래에 붙여 넣어도 돼요.</span>
           </div>
-          <Input defaultValue={r.review_note ?? ""} placeholder="확인하고 고친 점" onBlur={(e) => upd(r.id, { review_note: e.target.value })} />
+          <Textarea rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={PASTE_HINT} />
+          <Button size="sm" variant="outline" disabled={busy || !paste.trim()} onClick={() => save(paste)}>
+            붙여 넣은 내용 올리기
+          </Button>
+        </li>
+      </ol>
+
+      <div className="rounded-md border p-3">
+        <div className="flex items-center justify-between">
+          <div className="font-semibold">
+            올린 프롬프트 <span className="tabular">{rows.length}</span>개
+          </div>
+          {rows.length > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setOpen((v) => !v)}>
+              {open ? "접기" : "펼쳐 보기"}
+            </Button>
+          )}
         </div>
-      ))}
+        {rows.length === 0 && <p className="mt-1 text-sm text-muted-foreground">아직 올리지 않았어요. 앱을 다 만든 뒤에 올려요.</p>}
+        {open && (
+          <ol className="mt-3 max-h-96 space-y-2 overflow-auto">
+            {rows.map((r) => (
+              <li key={r.id} className="rounded bg-muted p-2 text-sm">
+                <b>#{r.n}</b> <span className="whitespace-pre-wrap">{r.prompt}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </div>
   );
 }
@@ -157,17 +232,17 @@ export function ResultUrl({ final = false }: { final?: boolean }) {
 export function Build() {
   const { me } = useMe();
   const { rows: logs } = useTeamTable<PromptLog>("prompt_logs", me?.team.id);
-  const missing = [...(logs.length === 0 ? ["프롬프트 기록"] : []), ...(!me?.team.result_url ? ["결과 URL"] : [])];
+  const missing = [...(logs.length === 0 ? ["프롬프트 기록 올리기"] : []), ...(!me?.team.result_url ? ["결과 URL"] : [])];
   return (
     <div className="space-y-6">
       <StageHeader stage="build">
         <p className="mt-2 rounded-md bg-secondary/60 p-3 text-sm">
-          구현은 Lovable에서 해요. 프롬프트를 넣을 때마다 여기에 한 줄씩 남기고, 결과를 직접 눌러 확인해요.
+          구현은 Lovable에서 해요. 결과를 직접 눌러 확인하면서 만들고, 프롬프트 기록은 다 만든 뒤 한 번에 뽑아서 올려요.
         </p>
       </StageHeader>
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <Section title="프롬프트 기록장">
-          <PromptLogBook />
+        <Section title="프롬프트 기록 (다 만든 뒤 한 번에)" desc="Lovable에 보낸 프롬프트를 파일 하나로 뽑아 올려요.">
+          <PromptExport />
         </Section>
         <div className="space-y-6">
           <Section title="태스크 진행">
@@ -178,8 +253,8 @@ export function Build() {
           </Section>
         </div>
       </div>
-      <Section title="화면 캡처 (1장 이상)">
-        <ImageUpload kind="capture" max={4} label="캡처" />
+      <Section title="화면 캡처 (1장 이상)" desc="만든 앱 화면을 캡처해 올려요. 발표 자료에 쓸 수 있어요.">
+        <ImageUpload kind="capture" max={8} label="캡처" pasteable />
       </Section>
       <SimpleDone stage="build" ready={missing.length === 0} missing={missing} />
     </div>
