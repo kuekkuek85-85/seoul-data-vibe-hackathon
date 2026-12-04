@@ -61,7 +61,7 @@ function SourceCards() {
             <div className="grid gap-3 md:grid-cols-2">
               <Field label="데이터 이름 *" defaultValue={s.title} onSave={(v) => upd(s.id, { title: v })} />
               <div className="space-y-1.5">
-                <Label>사이트</Label>
+                <Label>사이트명</Label>
                 <select className="h-10 w-full rounded-md border bg-background px-3" defaultValue={s.site ?? ""} onChange={(e) => upd(s.id, { site: e.target.value })}>
                   <option value="">골라 주세요</option>
                   {DATA_SITES.map((d) => (
@@ -73,7 +73,7 @@ function SourceCards() {
               <Field label="제공 기관" defaultValue={s.provider} onSave={(v) => upd(s.id, { provider: v })} />
               <Field label="기준 시점" defaultValue={s.period} placeholder="예) 2025년 12월" onSave={(v) => upd(s.id, { period: v })} />
               <Field label="대략적인 크기(행 수)" defaultValue={s.size_note} onSave={(v) => upd(s.id, { size_note: v })} />
-              <Field label="이용 조건" defaultValue={s.license_note} placeholder="예) 출처 표시" onSave={(v) => upd(s.id, { license_note: v })} />
+              <Field label="이용 조건(저작권)" defaultValue={s.license_note} placeholder="예) 출처 표시" onSave={(v) => upd(s.id, { license_note: v })} />
             </div>
           </div>
         ))}
