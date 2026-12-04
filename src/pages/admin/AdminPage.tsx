@@ -13,6 +13,7 @@ import { Banner } from "./Banner";
 import { Board, HelpQueue } from "./Board";
 import { Exports } from "./Exports";
 import { JudgingAwards } from "./JudgingAwards";
+import { Office } from "./Office";
 import { PresentControl, TemplateEditor } from "./PresentControl";
 import { Roster } from "./Roster";
 import { LecturePanel, SettingsPanel, StageControl, SurveyPanel } from "./StageControl";
@@ -73,6 +74,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           <TabsList className="mb-2">
             <TabsTrigger value="banner">플래카드</TabsTrigger>
             <TabsTrigger value="board">현황판</TabsTrigger>
+            <TabsTrigger value="office">냥냥 오피스</TabsTrigger>
             <TabsTrigger value="stage">단계 제어</TabsTrigger>
             <TabsTrigger value="help">도움 요청{openHelp ? ` (${openHelp})` : ""}</TabsTrigger>
             <TabsTrigger value="team">팀 상세</TabsTrigger>
@@ -90,6 +92,9 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           </TabsContent>
           <TabsContent value="board">
             <Board data={data} schools={schools} onOpenTeam={openTeam} />
+          </TabsContent>
+          <TabsContent value="office">
+            <Office data={data} onOpenTeam={openTeam} />
           </TabsContent>
           <TabsContent value="stage">
             <StageControl />
