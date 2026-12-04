@@ -17,7 +17,7 @@ import { JudgingAwards } from "./JudgingAwards";
 import { Office } from "./Office";
 import { PresentControl, TemplateEditor } from "./PresentControl";
 import { Roster } from "./Roster";
-import { LecturePanel, SettingsPanel, StageControl, SurveyPanel } from "./StageControl";
+import { SettingsPanel, StageControl, SurveyPanel } from "./StageControl";
 import { TeamDetail } from "./TeamDetail";
 import { teamLabel } from "@/lib/utils";
 
@@ -82,7 +82,6 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             <TabsTrigger value="team">팀 상세</TabsTrigger>
             <TabsTrigger value="roster">명단·팀</TabsTrigger>
             <TabsTrigger value="survey">설문</TabsTrigger>
-            <TabsTrigger value="lecture">수업 자료</TabsTrigger>
             <TabsTrigger value="present">발표</TabsTrigger>
             <TabsTrigger value="template">템플릿</TabsTrigger>
             <TabsTrigger value="judging">심사·시상</TabsTrigger>
@@ -125,9 +124,6 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           </TabsContent>
           <TabsContent value="survey">
             <SurveyPanel participants={data.participants.rows} />
-          </TabsContent>
-          <TabsContent value="lecture">
-            <LecturePanel />
           </TabsContent>
           <TabsContent value="present">
             <PresentControl teams={data.teams.rows} members={data.byTeam} />

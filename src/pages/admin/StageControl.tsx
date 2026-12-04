@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, Upload } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LectureSlide } from "@/components/LectureSlide";
 import { useEvent } from "@/hooks/useEvent";
 import { STAGES, type StageKey } from "@/lib/stages";
-import { callFn, publicUrl, supabase } from "@/lib/supabase";
+import { callFn, supabase } from "@/lib/supabase";
 import type { EventRow } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { AdminParticipant } from "@/hooks/useAdminData";
@@ -165,113 +164,6 @@ export function SurveyPanel({ participants }: { participants: AdminParticipant[]
   );
 }
 
-/** 오전 수업 슬라이드 업로드와 현재 장 동기화 */
-export function LecturePanel() {
-  const { event } = useEvent();
-  const [busy, setBusy] = useState<string | null>(null);
-  if (!event) return null;
-  const slides = (event.lecture_slides ?? []) as string[];
-  const idx = event.lecture_index ?? 0;
-
-  const put = async (body: Blob, name: string, contentType?: string) => {
-    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${name.replace(/[^\w.-]/g, "_")}`;
-    const { error } = await supabase.storage.from("lecture").upload(path, body, contentType ? { contentType } : undefined);
-    if (error) {
-      toast.error(`${name} 올리지 못했어요: ${error.message}`);
-      return null;
-    }
-    return publicUrl("lecture", path);
-  };
-
-  const upload = async (files: FileList) => {
-    const urls: string[] = [];
-    try {
-      for (const f of Array.from(files).sort((a, b) => a.name.localeCompare(b.name, "ko", { numeric: true }))) {
-        const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
-        if (ext === "pdf" || f.type === "application/pdf") {
-          setBusy(`${f.name} 바꾸는 중...`);
-          const { pdfToImages } = await import("@/lib/lecturePdf");
-          const pages = await pdfToImages(f, (d, t) => setBusy(`${f.name} ${d}/${t}장 바꾸는 중...`));
-          const base = f.name.replace(/\.pdf$/i, "");
-          for (let i = 0; i < pages.length; i++) {
-            setBusy(`${f.name} ${i + 1}/${pages.length}장 올리는 중...`);
-            const u = await put(pages[i], `${base}-${String(i + 1).padStart(3, "0")}.jpg`, "image/jpeg");
-            if (u) urls.push(u);
-          }
-        } else if (ext === "ppt" || ext === "pptx" || f.type.startsWith("image/")) {
-          setBusy(`${f.name} 올리는 중...`);
-          const u = await put(f, f.name);
-          if (u) urls.push(u);
-        } else {
-          toast.error(`${f.name}: 이미지, PDF, PPT, PPTX만 올릴 수 있어요.`);
-        }
-      }
-    } catch (e) {
-      toast.error(`파일을 읽지 못했어요: ${e instanceof Error ? e.message : e}`);
-    }
-    if (urls.length) {
-      await updateEvent(event.id, { lecture_slides: [...slides, ...urls], lecture_index: slides.length ? idx : 0 });
-      toast.success(`${urls.length}장 올렸어요.`);
-    }
-    setBusy(null);
-  };
-  const go = (d: number) => updateEvent(event.id, { lecture_index: Math.max(0, Math.min(slides.length - 1, idx + d)) });
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>오전 수업 자료</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-1 text-sm text-muted-foreground">
-          <p>PDF, PPT, PPTX, 이미지(PNG, JPG)를 올릴 수 있어요. 여러 파일은 파일 이름 순서대로 들어가요. 자료가 없으면 학생 화면에 "선생님 화면을 봐 주세요"가 떠요.</p>
-          <p><b className="text-foreground">여기 올린 자료는 오전 세션 2(Lovable) 화면에 나와요.</b> 오전 세션 1(데이터 분석)에는 강사 슬라이드 29장과 실습 CSV가 따로 들어가 있어서, 학생이 직접 넘기고 파일을 받아요.</p>
-          <p>
-            <b className="text-foreground">PDF를 권해요.</b> PDF는 장마다 나눠 올라가서 여기서 넘기면 학생 화면도 같이 넘어가요. PPT, PPTX는 한 덩어리로 올라가서 학생이 각자 넘겨 봐야 하고, 글꼴이나 애니메이션이 다르게 보일 수 있어요. PowerPoint에서 "다른 이름으로 저장 → PDF"로 바꿀 수 있어요.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild disabled={!!busy}>
-            <label className={cn("cursor-pointer", busy && "pointer-events-none opacity-60")}>
-              <Upload /> {busy ?? "파일 올리기"}
-              <input
-                type="file"
-                accept="application/pdf,.pdf,.ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/*"
-                multiple
-                hidden
-                onChange={(e) => {
-                  if (e.target.files?.length) upload(e.target.files);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          </Button>
-          {slides.length > 0 && (
-            <Button variant="ghost" onClick={() => confirm("수업 자료를 모두 비울까요?") && updateEvent(event.id, { lecture_slides: [], lecture_index: 0 })}>
-              모두 비우기
-            </Button>
-          )}
-        </div>
-        {slides.length > 0 && (
-          <div className="space-y-2">
-            <LectureSlide src={slides[idx]} className="max-h-[420px]" />
-            <div className="flex items-center justify-center gap-3">
-              <Button size="icon" variant="outline" onClick={() => go(-1)}>
-                <ChevronLeft />
-              </Button>
-              <span className="tabular">
-                {idx + 1} / {slides.length}
-              </span>
-              <Button size="icon" variant="outline" onClick={() => go(1)}>
-                <ChevronRight />
-              </Button>
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
 
 type Staff = { id: string; kind: "mentor" | "judge"; name: string; affiliation: string | null; team_ids: string[] };
 

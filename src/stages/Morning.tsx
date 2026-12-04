@@ -3,30 +3,10 @@ import { Check, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, FileSpr
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { LectureSlide } from "@/components/LectureSlide";
-import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
 import { publicUrl, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { Flow, Section, StageHeader, Tip } from "./ui";
-
-/** 운영진 화면과 같은 장의 수업 슬라이드를 따라 보여 준다 */
-function LectureFollow() {
-  const { event } = useEvent();
-  const slides = (event?.lecture_slides ?? []) as string[];
-  if (!slides.length) {
-    return <div className="rounded-lg bg-muted p-10 text-center text-xl font-semibold">선생님 화면을 봐 주세요</div>;
-  }
-  const idx = Math.min(event?.lecture_index ?? 0, slides.length - 1);
-  return (
-    <div className="space-y-2">
-      <LectureSlide src={slides[idx]} alt={`수업 자료 ${idx + 1}`} />
-      <div className="text-right text-sm text-muted-foreground tabular">
-        {idx + 1} / {slides.length}
-      </div>
-    </div>
-  );
-}
 
 /** 개인 실습 메모 (선택) */
 function MyNote({ stage }: { stage: string }) {
@@ -168,6 +148,7 @@ export function MorningData() {
 }
 
 const OUTLOOK = "https://outlook.cloud.microsoft/mail/";
+const LOVABLE = "https://lovable.dev/";
 
 function CopyRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   const [done, setDone] = useState(false);
@@ -222,11 +203,18 @@ function SchoolAccount() {
         <CopyRow label="아이디" value={acc.email} mono />
         {acc.password && <CopyRow label="비밀번호" value={acc.password} mono />}
       </div>
-      <Button size="lg" asChild>
-        <a href={OUTLOOK} target="_blank" rel="noreferrer">
-          <ExternalLink /> Outlook 메일 열기
-        </a>
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="lg" asChild>
+          <a href={OUTLOOK} target="_blank" rel="noreferrer">
+            <ExternalLink /> Outlook 메일 열기
+          </a>
+        </Button>
+        <Button size="lg" variant="outline" asChild>
+          <a href={LOVABLE} target="_blank" rel="noreferrer">
+            <ExternalLink /> Lovable 열기
+          </a>
+        </Button>
+      </div>
       <Tip>Lovable에서 로그인할 때는 <b>이메일로</b>를 고르고 위 아이디와 비밀번호를 그대로 넣어요.</Tip>
     </div>
   );
@@ -238,25 +226,22 @@ export function MorningLovable() {
   return (
     <div className="space-y-6">
       <StageHeader stage="morning_lovable" />
-      <LectureFollow />
-      <Section title="내 학교 계정으로 초대 받기" desc="Outlook 메일함에 Lovable 초대 메일이 와 있어요">
+      <Section title="Lovable 초대 받기" icon={Mail} desc="학교 계정(Outlook) 메일함에 Lovable 초대 메일이 와 있어요">
         <SchoolAccount />
-      </Section>
-      <Section title="Lovable 초대 확인" desc="메일함 → 초대 메일 → 수락">
-        <Button
-          size="lg"
-          variant={accepted ? "outline" : "accent"}
-          onClick={async () => {
-            await supabase.rpc("set_lovable_accepted", { p_value: !accepted });
-            await reload();
-            if (!accepted) toast.success("좋아요, 확인했어요.");
-          }}
-        >
-          {accepted ? "수락했어요 (다시 누르면 취소)" : "Lovable 초대 메일 수락했어요"}
-        </Button>
-      </Section>
-      <Section title="실습 메모">
-        <MyNote stage="morning_lovable" />
+        <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+          <span className="font-bold text-dm-900">초대를 수락했으면 눌러 주세요</span>
+          <Button
+            size="lg"
+            variant={accepted ? "outline" : "accent"}
+            onClick={async () => {
+              await supabase.rpc("set_lovable_accepted", { p_value: !accepted });
+              await reload();
+              if (!accepted) toast.success("좋아요, 확인했어요.");
+            }}
+          >
+            {accepted ? <Check /> : <MousePointerClick />} {accepted ? "수락했어요 (다시 누르면 취소)" : "Lovable 초대 메일 수락했어요"}
+          </Button>
+        </div>
       </Section>
     </div>
   );
