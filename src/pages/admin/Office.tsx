@@ -95,19 +95,36 @@ function layoutRooms(count: Record<ZoneId, number>): Record<ZoneId, Box> {
   return out;
 }
 
-/** 방 안 자리: 방 모양에 맞춰 칸 수를 정한다 (바닥 1000×620px 기준, 캐릭터 한 칸 약 52×60px) */
-function slotIn(box: Box, i: number, n: number): { left: number; top: number } {
-  const wpx = box.w * 10;
-  const hpx = box.h * 6.2 * 0.7;
-  const cols = Math.max(1, Math.min(n, Math.ceil(Math.sqrt((n * (wpx / 52)) / Math.max(hpx / 60, 0.5)))));
+/* ── 방 안 자리: 겹치지 않게 칸을 나누고, 모자라면 모두 같이 작아진다 ── */
+// 동물 한 마리가 차지하는 칸(크기 1일 때, px): 그림 36×33 + 그림자 + 이름표, 서성이는 움직임 여유까지
+const FOOT_W = 66;
+const FOOT_H = 64;
+const MAX_SCALE = 1; // 원래 크기의 75%(CELL 3)가 최대
+const MIN_SCALE = 0.45;
+const WALL_ITEMS: FurnitureType[] = ["board", "chart", "screens"];
+type Area = { ax: number; ay: number; aw: number; ah: number };
+function floorArea(room: Room, box: Box, W: number, H: number): Area {
+  const bx = (box.x / 100) * W, by = (box.y / 100) * H, bw = (box.w / 100) * W, bh = (box.h / 100) * H;
+  const wall = Math.max(22, bh * 0.2) + (room.furniture.some((f) => WALL_ITEMS.includes(f.type)) ? 16 : 4);
+  return { ax: bx + 4, ay: by + wall, aw: Math.max(bw - 8, 1), ah: Math.max(bh - wall - 4, 1) };
+}
+/** n마리가 겹치지 않고 들어가는 가장 큰 크기 */
+function bestScale(n: number, a: Area) {
+  let best = 0;
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    best = Math.max(best, Math.min(a.aw / cols / FOOT_W, a.ah / rows / FOOT_H));
+  }
+  return best;
+}
+function slotsFor(n: number, a: Area, scale: number) {
+  const cw = FOOT_W * scale, chh = FOOT_H * scale;
+  const cols = Math.max(1, Math.min(n, Math.floor(a.aw / cw)));
   const rows = Math.ceil(n / cols);
-  const col = i % cols;
-  const row = Math.floor(i / cols);
-  const left = box.x + box.w * 0.06 + ((box.w * 0.88) / cols) * (col + 0.5);
-  const areaTop = box.y + box.h * 0.28;
-  const areaH = box.h * 0.62;
-  const top = areaTop + (areaH / rows) * row + (rows === 1 ? areaH * 0.2 : 0);
-  return { left, top };
+  const stepX = a.aw / cols;
+  const stepY = Math.min(a.ah / rows, chh * 1.4);
+  const top0 = a.ay + (a.ah - stepY * rows) / 2 + (stepY - chh) / 2;
+  return Array.from({ length: n }, (_, i) => ({ x: a.ax + stepX * ((i % cols) + 0.5), y: top0 + stepY * Math.floor(i / cols) }));
 }
 
 /* ── 팀 색 (8종) ── */
@@ -340,23 +357,31 @@ type CatInfo = {
   help: string[];
 };
 
-function Critter({ c, left, top, selected, onSelect }: { c: CatInfo; left: number; top: number; selected: boolean; onSelect: () => void }) {
+function Critter({ c, x, y, scale, selected, lead, onSelect }: { c: CatInfo; x: number; y: number; scale: number; selected: boolean; lead: boolean; onSelect: () => void }) {
   const hv = hashNum(c.p.id);
   const roamDur = 5.5 + (hv % 40) / 10;
   const roamDelay = -(hv % 70) / 10;
-  const showBubble = c.online && (selected || c.light === "red" || c.zone === "lounge");
+  // 말풍선끼리 겹치지 않게: 도움 요청·완료 말풍선은 팀에서 한 마리(lead)만, 누른 동물은 항상
+  const showBubble = c.online && (selected || (lead && (c.light === "red" || c.zone === "lounge")));
   return (
     <button
       type="button"
       onClick={onSelect}
-      className="absolute flex -translate-x-1/2 cursor-pointer flex-col items-center border-0 bg-transparent p-0"
-      style={{ left: `${left}%`, top: `${top}%`, zIndex: Math.round(top) + 10, transition: "left 1.7s cubic-bezier(.45,0,.2,1), top 1.7s cubic-bezier(.45,0,.2,1)" }}
+      className="absolute flex cursor-pointer flex-col items-center border-0 bg-transparent p-0"
+      style={{
+        left: x,
+        top: y,
+        zIndex: showBubble ? 1000 : Math.round(y) + 10,
+        transform: `translateX(-50%) scale(${scale})`,
+        transformOrigin: "top center",
+        transition: "left 1.7s cubic-bezier(.45,0,.2,1), top 1.7s cubic-bezier(.45,0,.2,1), transform 1s",
+      }}
       title={`${teamLabel(c.team)} · ${c.p.name} (${c.animal.name})`}
     >
       <div className={c.online ? "nyang-roam" : ""} style={c.online ? { animationDuration: `${roamDur}s`, animationDelay: `${roamDelay}s` } : undefined}>
-        <div className="flex flex-col items-center">
+        <div className="relative flex flex-col items-center">
           {showBubble && (
-            <div className="mb-1 whitespace-nowrap rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-800 shadow-md">
+            <div className="absolute bottom-full left-1/2 mb-0.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-800 shadow-md">
               {speak(c.zone, c.light, c.online, c.joined, c.done, c.animal.end)}
             </div>
           )}
@@ -368,7 +393,7 @@ function Critter({ c, left, top, selected, onSelect }: { c: CatInfo; left: numbe
             {!c.online && <span className="absolute -right-1.5 -top-1.5 text-[9px]">💤</span>}
           </div>
           <div className="h-1 w-5 -translate-y-0.5 rounded-[50%] bg-black/20 blur-[1px]" />
-          <div className="mt-0.5 flex max-w-[78px] items-center gap-1 rounded border border-slate-200 bg-white/95 px-1 py-px text-[10px] font-bold text-slate-800 shadow-sm">
+          <div className="mt-0.5 flex max-w-[60px] items-center gap-1 rounded border border-slate-200 bg-white/95 px-1 py-px text-[10px] font-bold text-slate-800 shadow-sm">
             {c.joined && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[c.light]}`} />}
             <span className="truncate">{c.p.name}</span>
           </div>
@@ -405,7 +430,7 @@ function RoomBox({ room, box, count }: { room: Room; box: Box; count: number }) 
         )}
         <div className="absolute inset-x-0 bottom-0 h-[3px] bg-[#d9b98a]" />
       </div>
-      {room.furniture.map((f, i) => (
+      {room.furniture.filter((f) => count === 0 || WALL_ITEMS.includes(f.type)).map((f, i) => (
         <div key={i} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${f.left}%`, top: `${f.top}%` }}>
           <Furniture type={f.type} />
         </div>
@@ -428,6 +453,15 @@ export function Office({ data, onOpenTeam }: { data: Data; onOpenTeam: (id: stri
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [log, setLog] = useState<LogEvent[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
+  const floorRef = useRef<HTMLDivElement>(null);
+  const [floorSize, setFloorSize] = useState({ w: 1000, h: 620 });
+  useEffect(() => {
+    const el = floorRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setFloorSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const prev = useRef<{ zone: Record<string, ZoneId>; help: Set<string>; done: Record<string, boolean>; joined: Set<string> } | null>(null);
 
   useEffect(() => {
@@ -467,6 +501,13 @@ export function Office({ data, onOpenTeam }: { data: Data; onOpenTeam: (id: stri
   }
   const count = Object.fromEntries(ROOMS.map((r) => [r.id, byZone[r.id].length])) as Record<ZoneId, number>;
   const boxes = layoutRooms(count);
+  const areas = Object.fromEntries(ROOMS.map((r) => [r.id, floorArea(r, boxes[r.id], floorSize.w, floorSize.h)])) as Record<ZoneId, Area>;
+  // 모든 방에서 겹치지 않는 크기 중 가장 작은 것으로 통일 (최대 75%)
+  const scale = Math.max(
+    MIN_SCALE,
+    Math.min(MAX_SCALE, ...ROOMS.filter((r) => count[r.id] > 0).map((r) => bestScale(count[r.id], areas[r.id]))),
+  );
+  const slots = Object.fromEntries(ROOMS.map((r) => [r.id, slotsFor(count[r.id], areas[r.id], scale)])) as Record<ZoneId, { x: number; y: number }[]>;
 
   // 업무 일지: 방 이동 / 도움 요청 / 단계 완료 / 출근
   const sig = JSON.stringify([cats.map((c) => [c.p.id, c.zone, c.joined]), openHelp.map((h) => h.id), Object.values(teamInfo).map((t) => t.done)]);
@@ -534,16 +575,17 @@ export function Office({ data, onOpenTeam }: { data: Data; onOpenTeam: (id: stri
 
       <div className="flex flex-col gap-2 xl:flex-row">
         <div className="overflow-x-auto xl:flex-1">
-          <div className="nyang-floor relative h-[620px] min-w-[900px] overflow-hidden rounded-xl bg-[#ebe6d6]">
+          <div ref={floorRef} className="nyang-floor relative h-[620px] min-w-[900px] overflow-hidden rounded-xl bg-[#ebe6d6]">
             {ROOMS.map((r) => (
               <RoomBox key={r.id} room={r} box={boxes[r.id]} count={count[r.id]} />
             ))}
             {cats.map((c) => {
               const list = byZone[c.zone];
               const idx = list.indexOf(c);
-              const { left, top } = slotIn(boxes[c.zone], idx < 0 ? 0 : idx, list.length);
+              const at = slots[c.zone][idx < 0 ? 0 : idx];
+              const lead = list.find((x) => x.team.id === c.team.id && x.online) === c;
               return (
-                <Critter key={c.p.id} c={c} left={left} top={top} selected={selectedId === c.p.id} onSelect={() => setSelectedId((cur) => (cur === c.p.id ? null : c.p.id))} />
+                <Critter key={c.p.id} c={c} x={at.x} y={at.y} scale={scale} lead={lead} selected={selectedId === c.p.id} onSelect={() => setSelectedId((cur) => (cur === c.p.id ? null : c.p.id))} />
               );
             })}
             {cats.length === 0 && (
