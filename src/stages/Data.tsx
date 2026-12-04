@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useEntries } from "@/hooks/useEntries";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
 import { MAX_CSV_MB, parseCsvFile, decodeKorean, toNum, type ParsedCsv } from "@/lib/csv";
@@ -540,7 +541,10 @@ export function Data() {
   if (!sources.some((s) => s.title.trim())) missing.push("출처 카드 1개");
   if (notesFilled < 3) missing.push(`열 설명 ${3 - notesFilled}개 더`);
   if (charts.length < 1) missing.push("그래프 저장 1장");
-  if (!vers.some((v) => v.found_value && v.matched != null)) missing.push("AI 결과 검증");
+  // 외부 AI로 분석한 팀만: AI가 말한 숫자를 원본에서 확인해야 완료
+  const { value } = useEntries();
+  const usedAi = !!value("external_ai_log").trim();
+  if (usedAi && !vers.some((v) => v.found_value && v.matched != null)) missing.push("AI 결과 검증");
 
   // 자기 점검 = '살펴보기' 탭의 점검 체크리스트. 가장 많이 점검한 데이터 파일 기준.
   const [tab, setTab] = useState("find");
@@ -583,11 +587,14 @@ export function Data() {
                 <ImageUpload kind="chart" max={MAX_CHARTS} label="저장한 그래프 (한 줄 설명)" allowUpload={false} />
               </div>
             </Section>
-            <Section title="AI 결과 검증 (필수)" desc="AI가 말한 숫자 하나를 원본에서 직접 찾아 확인했나요?">
-              <Verifications />
-            </Section>
-            <Section title="외부 AI 사용 기록">
+            <Section title="외부 AI 사용 기록" desc="Gemini, ChatGPT 같은 AI로 분석했다면 적어요. 안 썼으면 비워 두세요.">
               <AutoField field="external_ai_log" label="어떤 도구에 어떤 질문을 했나요? (썼다면)" rows={2} />
+            </Section>
+            <Section
+              title={usedAi ? "AI 결과 검증 (필수)" : "AI 결과 검증 (외부 AI를 썼다면)"}
+              desc="AI는 그럴듯하지만 틀린 숫자를 말할 때가 있어요. AI가 말한 숫자 하나를 원본에서 직접 찾아 맞는지 확인해요."
+            >
+              <Verifications />
             </Section>
           </div>
         </TabsContent>
