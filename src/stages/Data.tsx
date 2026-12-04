@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ExternalLink, FileUp, Plus, SearchX, Trash2 } from "lucide-react";
+import { CheckCircle2, Circle, ExternalLink, FileUp, Plus, SearchX, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AutoField } from "@/components/AutoField";
 import { ImageUpload } from "@/components/ImageUpload";
@@ -14,6 +14,7 @@ import { useTeamTable } from "@/hooks/useTeamTable";
 import { MAX_CSV_MB, parseCsvFile, decodeKorean, toNum, type ParsedCsv } from "@/lib/csv";
 import { DATA_QUALITY, DATA_SITES, STAGE_MAP } from "@/lib/stages";
 import { run, supabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
 import Papa from "papaparse";
 import { Section, StageHeader } from "./ui";
 
@@ -440,12 +441,20 @@ export function Data() {
   if (charts.length < 1) missing.push("그래프 1장");
   if (!vers.some((v) => v.found_value && v.matched != null)) missing.push("AI 결과 검증");
 
+  // 자기 점검 = '살펴보기' 탭의 점검 체크리스트. 가장 많이 점검한 데이터 파일 기준.
+  const [tab, setTab] = useState("find");
+  const best = datasets.reduce<Dataset | null>((a, d) => {
+    const n = (x: Dataset | null) => DATA_QUALITY.filter((q) => x?.quality_checks?.[q.key]).length;
+    return n(d) > n(a) ? d : a;
+  }, null);
+  const qualityOk = !!best && DATA_QUALITY.every((q) => best.quality_checks?.[q.key]);
+
   return (
     <div className="space-y-6">
       <StageHeader stage="data">
         <p className="mt-2 rounded-md bg-secondary/60 p-3 text-sm">오늘 가장 중요한 단계예요. 데이터로 문제를 확인하고, 그 결과를 앱에 넣어요.</p>
       </StageHeader>
-      <Tabs defaultValue="find">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="find">1. 데이터 찾기</TabsTrigger>
           <TabsTrigger value="look">2. 살펴보기</TabsTrigger>
@@ -490,6 +499,31 @@ export function Data() {
       <WriteFirst
         def={STAGE_MAP.data}
         extraReady={{ ok: missing.length === 0, missing }}
+        selfCheckElsewhere={{
+          ok: qualityOk,
+          content: (
+            <div className="space-y-2 text-sm">
+              <p className="text-muted-foreground">
+                {datasets.length === 0 ? "CSV를 올린 뒤 '2. 살펴보기' 탭의 점검 체크리스트에서 체크해요." : "'2. 살펴보기' 탭의 점검 체크리스트에서 체크해요."}
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                {DATA_QUALITY.map((q) => {
+                  const ok = !!best?.quality_checks?.[q.key];
+                  return (
+                    <li key={q.key} className={cn("flex items-center gap-1 rounded-full px-3 py-1", ok ? "bg-ok text-ok-foreground" : "bg-muted text-muted-foreground")}>
+                      {ok ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />} {q.short}
+                    </li>
+                  );
+                })}
+              </ul>
+              {!qualityOk && (
+                <Button size="sm" variant="outline" onClick={() => (setTab("look"), window.scrollTo({ top: 0, behavior: "smooth" }))}>
+                  살펴보기 탭으로 가기
+                </Button>
+              )}
+            </div>
+          ),
+        }}
         aiLabel="AI에게 근거 질문 받기"
       />
     </div>

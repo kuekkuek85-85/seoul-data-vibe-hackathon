@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Bot, CheckCircle2, Lock, MessageCircleQuestion, UserCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -35,6 +35,7 @@ export function WriteFirst({
   def,
   extraReady = { ok: true, missing: [] },
   extraDone = { ok: true, missing: [] },
+  selfCheckElsewhere,
   aiLabel = "AI에게 질문 받기",
 }: {
   def: StageDef;
@@ -42,6 +43,8 @@ export function WriteFirst({
   extraReady?: { ok: boolean; missing: string[] };
   /** 완료 전에 갖춰야 할 것 */
   extraDone?: { ok: boolean; missing: string[] };
+  /** 자기 점검을 다른 곳(예: 데이터 '살펴보기' 탭)에서 할 때: 완료 여부와 대신 보여 줄 안내 */
+  selfCheckElsewhere?: { ok: boolean; content: ReactNode };
   aiLabel?: string;
 }) {
   const { me } = useMe();
@@ -68,7 +71,7 @@ export function WriteFirst({
   }, [def.required, value, loaded]);
 
   const selfList = def.selfChecks ?? [];
-  const selfDone = selfList.every((_, i) => checks[i]);
+  const selfDone = selfCheckElsewhere ? selfCheckElsewhere.ok : selfList.every((_, i) => checks[i]);
   const writeOk = missing.length === 0 && extraReady.ok;
   const aiUnlocked = writeOk && selfDone;
   const mentorOk = !def.mentorRequired || mentorLatest?.verdict === "ok";
@@ -133,7 +136,14 @@ export function WriteFirst({
           </p>
         )}
 
-        {selfList.length > 0 && (
+        {selfCheckElsewhere && (
+          <section>
+            <h4 className="mb-2 font-bold">자기 점검</h4>
+            {selfCheckElsewhere.content}
+          </section>
+        )}
+
+        {!selfCheckElsewhere && selfList.length > 0 && (
           <section>
             <h4 className="mb-2 font-bold">자기 점검</h4>
             <ul className="space-y-2">
