@@ -14,7 +14,17 @@ const BUCKET: Record<ChartRow["kind"], string> = { chart: "charts", sketch: "ske
 export const imageUrl = (r: ChartRow) => publicUrl(BUCKET[r.kind], r.storage_path);
 
 /** 그래프·스케치·캡처 이미지 올리기 (팀 폴더에 저장, 한 줄 설명) */
-export function ImageUpload({ kind, max = 3, label }: { kind: ChartRow["kind"]; max?: number; label: string }) {
+/** 만든 이미지(예: 간단 차트 PNG)를 팀 이미지로 저장 */
+export async function saveTeamImage(teamId: string, kind: ChartRow["kind"], blob: Blob, caption: string) {
+  const path = `${teamId}/${Date.now()}.png`;
+  const { error } = await supabase.storage.from(BUCKET[kind]).upload(path, blob, { upsert: false, contentType: "image/png" });
+  if (error) throw new Error("저장하지 못했어요. 다시 해 볼까요?");
+  const { error: e2 } = await supabase.from("charts").insert({ team_id: teamId, kind, storage_path: path, caption });
+  if (e2) throw new Error("저장하지 못했어요. 다시 해 볼까요?");
+}
+
+/** allowUpload=false면 올리기 버튼 없이 목록(설명 고치기·지우기)만 보여 준다 */
+export function ImageUpload({ kind, max = 3, label, allowUpload = true }: { kind: ChartRow["kind"]; max?: number; label: string; allowUpload?: boolean }) {
   const { me } = useMe();
   const { rows, reload } = useTeamTable<ChartRow>("charts", me?.team.id ?? undefined, { filter: { kind } });
   const input = useRef<HTMLInputElement>(null);
@@ -47,9 +57,11 @@ export function ImageUpload({ kind, max = 3, label }: { kind: ChartRow["kind"]; 
         <div className="font-semibold">
           {label} <span className="text-sm text-muted-foreground">({rows.length}/{max})</span>
         </div>
-        <Button size="sm" variant="outline" disabled={busy || rows.length >= max} onClick={() => input.current?.click()}>
-          <ImagePlus /> {busy ? "올리는 중..." : "이미지 올리기"}
-        </Button>
+        {allowUpload && (
+          <Button size="sm" variant="outline" disabled={busy || rows.length >= max} onClick={() => input.current?.click()}>
+            <ImagePlus /> {busy ? "올리는 중..." : "이미지 올리기"}
+          </Button>
+        )}
         <input
           ref={input}
           type="file"

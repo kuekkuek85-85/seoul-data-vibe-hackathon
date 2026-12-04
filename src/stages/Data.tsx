@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { CheckCircle2, Circle, ExternalLink, FileUp, Plus, SearchX, Trash2 } from "lucide-react";
+import { CheckCircle2, Circle, ExternalLink, ImageDown, FileUp, Plus, SearchX, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AutoField } from "@/components/AutoField";
-import { ImageUpload } from "@/components/ImageUpload";
+import { ImageUpload, saveTeamImage } from "@/components/ImageUpload";
 import { WriteFirst } from "@/components/WriteFirst";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -336,7 +336,45 @@ const AGG_LABEL: Record<Agg, string> = { sum: "같은 값끼리 합계", count: 
 const TOP = 20;
 
 /** 열을 골라 바로 그려 보는 차트. 목록형 데이터(한 줄 = 시설 하나)도 볼 수 있게 가로축 값끼리 묶는다. */
+/** 화면의 차트(SVG)를 흰 배경 PNG로 바꾼다 */
+async function chartToPng(box: HTMLElement, title: string): Promise<Blob> {
+  const svg = box.querySelector("svg.recharts-surface") as SVGSVGElement | null;
+  if (!svg) throw new Error("그래프를 찾지 못했어요.");
+  const { width, height } = svg.getBoundingClientRect();
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", String(width));
+  clone.setAttribute("height", String(height));
+  clone.setAttribute("font-family", getComputedStyle(box).fontFamily);
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
+  try {
+    const img = new Image();
+    await new Promise((ok, fail) => ((img.onload = ok), (img.onerror = fail), (img.src = url)));
+    const scale = 2, pad = 24, head = 44;
+    const canvas = document.createElement("canvas");
+    canvas.width = (width + pad * 2) * scale;
+    canvas.height = (height + pad + head) * scale;
+    const ctx = canvas.getContext("2d")!;
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, width + pad * 2, height + pad + head);
+    ctx.fillStyle = "#111";
+    ctx.font = `bold 18px ${getComputedStyle(box).fontFamily}`;
+    ctx.fillText(title, pad, 30);
+    ctx.drawImage(img, pad, head, width, height);
+    return await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("그래프를 저장하지 못했어요."))), "image/png"));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+const MAX_CHARTS = 3;
+
 function SimpleChart({ parsed }: { parsed: ParsedCsv | null }) {
+  const { me } = useMe();
+  const { rows: saved } = useTeamTable<Chart>("charts", me?.team.id, { filter: { kind: "chart" } });
+  const [saving, setSaving] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
   const [x, setX] = useState("");
   const [y, setY] = useState("");
   const [agg, setAgg] = useState<Agg>("count");
@@ -366,6 +404,20 @@ function SimpleChart({ parsed }: { parsed: ParsedCsv | null }) {
     all.sort((a, b) => (kind === "line" ? a.x.localeCompare(b.x, "ko", { numeric: true }) : b.y - a.y));
     return { data: all.slice(0, TOP), groups: all.length };
   }, [parsed, x, y, agg, kind, needY]);
+  const title = `${x}별 ${agg === "count" ? "개수" : `${y} ${agg === "sum" ? "합계" : agg === "avg" ? "평균" : ""}`.trim()}`;
+  const save = async () => {
+    if (!me || !boxRef.current) return;
+    setSaving(true);
+    try {
+      const blob = await chartToPng(boxRef.current, title);
+      await saveTeamImage(me.team.id, "chart", blob, title);
+      toast.success("그래프를 저장했어요. 아래에서 한 줄 설명을 고칠 수 있어요.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
   if (!parsed) return <p className="text-sm text-muted-foreground">CSV를 올리면 열을 골라 간단한 그래프를 볼 수 있어요.</p>;
   const sel = "h-10 rounded-md border bg-background px-3";
   const yName = agg === "count" ? "개수" : `${y} ${agg === "sum" ? "합계" : agg === "avg" ? "평균" : ""}`.trim();
@@ -405,7 +457,7 @@ function SimpleChart({ parsed }: { parsed: ParsedCsv | null }) {
       ) : data.length === 0 ? (
         <p className="rounded-md bg-warn/20 p-3 text-sm">그릴 숫자가 없어요. 세로축에 숫자가 들어 있는 열을 골라 주세요.</p>
       ) : (
-        <div className="h-80 w-full rounded-md border p-2">
+        <div ref={boxRef} className="h-80 w-full rounded-md border p-2">
           <ResponsiveContainer>
             {kind === "bar" ? (
               <BarChart data={data} margin={{ bottom: 40 }}>
@@ -427,10 +479,15 @@ function SimpleChart({ parsed }: { parsed: ParsedCsv | null }) {
           </ResponsiveContainer>
         </div>
       )}
-      <p className="text-sm text-muted-foreground">
-        {agg !== "raw" && groups > TOP && `값이 ${groups}가지라 ${kind === "line" ? "앞" : "큰 값부터"} ${TOP}개만 그렸어요. `}
-        마음에 드는 그래프는 화면 캡처해서 아래 '그래프 이미지'로 올려 주세요.
-      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button onClick={save} disabled={saving || data.length === 0 || saved.length >= MAX_CHARTS}>
+          <ImageDown /> {saving ? "저장 중..." : "이 그래프 저장"}
+        </Button>
+        <span className="text-sm text-muted-foreground">
+          {agg !== "raw" && groups > TOP && `값이 ${groups}가지라 ${kind === "line" ? "앞" : "큰 값부터"} ${TOP}개만 그렸어요. `}
+          {saved.length >= MAX_CHARTS ? `그래프는 ${MAX_CHARTS}장까지 저장해요. 하나를 지우면 더 저장할 수 있어요.` : "마음에 드는 그래프를 저장하면 발표 자료에 쓸 수 있어요."}
+        </span>
+      </div>
     </div>
   );
 }
@@ -481,7 +538,7 @@ export function Data() {
   const missing: string[] = [];
   if (!sources.some((s) => s.title.trim())) missing.push("출처 카드 1개");
   if (notesFilled < 3) missing.push(`열 설명 ${3 - notesFilled}개 더`);
-  if (charts.length < 1) missing.push("그래프 1장");
+  if (charts.length < 1) missing.push("그래프 저장 1장");
   if (!vers.some((v) => v.found_value && v.matched != null)) missing.push("AI 결과 검증");
 
   // 자기 점검 = '살펴보기' 탭의 점검 체크리스트. 가장 많이 점검한 데이터 파일 기준.
@@ -519,11 +576,11 @@ export function Data() {
             <Section title="분석 질문" desc="그래프를 그리기 전에 무엇을 알고 싶은지 먼저 써요.">
               <AutoField field="analysis_questions" label="분석 질문 (1개 이상)" required rows={3} />
             </Section>
-            <Section title="간단 차트" desc="외부 AI(Gemini, ChatGPT 등)로 분석해도 괜찮아요.">
-              <SimpleChart parsed={parsed} />
-            </Section>
-            <Section title="그래프 이미지">
-              <ImageUpload kind="chart" max={3} label="그래프 (최대 3장, 한 줄 설명)" />
+            <Section title="간단 차트" desc="열을 골라 그래프를 그리고, 마음에 들면 저장해요 (1장 이상). 외부 AI(Gemini, ChatGPT 등)로 분석해도 괜찮아요.">
+              <div className="space-y-5">
+                <SimpleChart parsed={parsed} />
+                <ImageUpload kind="chart" max={MAX_CHARTS} label="저장한 그래프 (한 줄 설명)" allowUpload={false} />
+              </div>
             </Section>
             <Section title="AI 결과 검증 (필수)" desc="AI가 말한 숫자 하나를 원본에서 직접 찾아 확인했나요?">
               <Verifications />
