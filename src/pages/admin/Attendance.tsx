@@ -12,6 +12,7 @@ import type { AdminParticipant, useAdminData } from "@/hooks/useAdminData";
 import { supabase } from "@/lib/supabase";
 import type { School, Team } from "@/lib/types";
 import { cn, teamLabel } from "@/lib/utils";
+import { StaffAttendanceCard, useStaffAttendance, type StaffRow } from "./StaffAttendance";
 
 type Data = ReturnType<typeof useAdminData>;
 type Sig = { participant_id: string; signature: string; signed_at: string };
@@ -32,6 +33,7 @@ export function Attendance({ data, schools }: { data: Data; schools: School[] })
   const [skipTest, setSkipTest] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [place, setPlace] = useState(() => localStorage.getItem(PLACE_KEY) ?? "장평중학교 2층 이룸");
+  const staff = useStaffAttendance();
 
   const load = useCallback(async () => {
     const { data: rows, error } = await supabase.from("attendance").select("participant_id, signature, signed_at");
@@ -155,9 +157,12 @@ export function Attendance({ data, schools }: { data: Data; schools: School[] })
         </CardContent>
       </Card>
 
+      <StaffAttendanceCard rows={staff.rows} reload={staff.reload} />
+
       {printing && (
         <AttendancePrint
           rows={roster}
+          staff={staff.rows}
           eventName={event?.name ?? ""}
           date={event?.date}
           place={place}
@@ -175,6 +180,7 @@ export function Attendance({ data, schools }: { data: Data; schools: School[] })
 /** 서명부 인쇄 화면: A4 세로, 한 장에 16명. 인쇄할 때는 이 화면만 찍힌다 (상장 인쇄와 같은 방식) */
 function AttendancePrint({
   rows,
+  staff,
   eventName,
   date,
   place,
@@ -182,6 +188,7 @@ function AttendancePrint({
   onClose,
 }: {
   rows: Row[];
+  staff: StaffRow[];
   eventName: string;
   date: string | null | undefined;
   place: string;
@@ -200,9 +207,15 @@ function AttendancePrint({
     };
   }, [onClose]);
 
+  const [withStudents, setWithStudents] = useState(true);
+  const [withStaff, setWithStaff] = useState(staff.length > 0);
   const pages: Row[][] = [];
-  for (let i = 0; i < Math.max(rows.length, 1); i += PER_PAGE) pages.push(rows.slice(i, i + PER_PAGE));
+  if (withStudents) for (let i = 0; i < Math.max(rows.length, 1); i += PER_PAGE) pages.push(rows.slice(i, i + PER_PAGE));
+  const staffPages: StaffRow[][] = [];
+  if (withStaff) for (let i = 0; i < Math.max(staff.length, 1); i += PER_PAGE) staffPages.push(staff.slice(i, i + PER_PAGE));
+  const total = pages.length + staffPages.length;
   const signed = rows.filter((r) => r.sig).length;
+  const staffSigned = staff.filter((r) => r.signature).length;
   const print = () => {
     document.body.classList.add("printing");
     window.print();
@@ -212,8 +225,14 @@ function AttendancePrint({
     <div className="cert-print-root fixed inset-0 z-[100] overflow-auto bg-slate-200">
       <div className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b bg-white px-4 py-3 shadow-sm">
         <b className="mr-2">
-          서명부 {pages.length}장 · 서명 {signed}/{rows.length}명
+          서명부 {total}장
         </b>
+        <label className="flex items-center gap-1 text-sm">
+          <input type="checkbox" checked={withStudents} onChange={(e) => setWithStudents(e.target.checked)} /> 학생 ({signed}/{rows.length}명)
+        </label>
+        <label className="flex items-center gap-1 text-sm">
+          <input type="checkbox" checked={withStaff} onChange={(e) => setWithStaff(e.target.checked)} /> 선생님·멘토 ({staffSigned}/{staff.length}명)
+        </label>
         <label className="flex items-center gap-1 text-sm">
           장소 <Input className="h-8 w-56" value={place} onChange={(e) => onPlace(e.target.value)} />
         </label>
@@ -263,11 +282,52 @@ function AttendancePrint({
             <div className="mt-auto flex justify-between pt-[3mm] text-[9.5pt] text-[#555]">
               <span>{pi === pages.length - 1 ? `출석 ${signed}명 / 전체 ${rows.length}명` : ""}</span>
               <span>
-                {pi + 1} / {pages.length}
+                {pi + 1} / {total}
               </span>
             </div>
           </div>
         ))}
+        {staffPages.map((pg, si) => (
+          <div key={`s${si}`} className="cert-page relative mx-auto flex h-[297mm] w-[210mm] flex-col bg-white px-[14mm] py-[14mm] text-[#111] shadow-lg">
+            <div className="text-center">
+              <h1 className="text-[24pt] font-black tracking-[0.3em] [text-indent:0.3em]">출석부 (선생님·멘토)</h1>
+              <div className="mt-[2mm] text-[12pt] font-bold">{eventName}</div>
+            </div>
+            <div className="mt-[5mm] flex justify-between border-b-[0.5mm] border-[#111] pb-[2mm] text-[10.5pt]">
+              <span>일시: {koreanDate(date)}</span>
+              <span>장소: {place}</span>
+            </div>
+            <table className="mt-[3mm] w-full border-collapse text-center text-[10.5pt]">
+              <thead>
+                <tr className="bg-[#eef2f7]">
+                  {["연번", "구분", "소속", "성명", "서명"].map((h, i) => (
+                    <th key={h} className={cn("border border-[#777] py-[1.6mm] font-bold", i === 4 && "w-[60mm]")}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {pg.map((r, i) => (
+                  <tr key={r.id} className="h-[13.4mm]">
+                    <td className="border border-[#777] tabular">{si * PER_PAGE + i + 1}</td>
+                    <td className="border border-[#777]">{r.kind}</td>
+                    <td className="border border-[#777]">{r.affiliation}</td>
+                    <td className="border border-[#777] font-bold">{r.name}</td>
+                    <td className="border border-[#777] p-[0.6mm]">{r.signature && <img src={r.signature} alt="" className="mx-auto h-[11.6mm] max-w-[58mm] object-contain" />}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="mt-auto flex justify-between pt-[3mm] text-[9.5pt] text-[#555]">
+              <span>{si === staffPages.length - 1 ? `출석 ${staffSigned}명 / 전체 ${staff.length}명` : ""}</span>
+              <span>
+                {pages.length + si + 1} / {total}
+              </span>
+            </div>
+          </div>
+        ))}
+        {!total && <p className="no-print py-20 text-center text-muted-foreground">위에서 인쇄할 서명부를 골라 주세요.</p>}
       </div>
     </div>,
     document.body,
