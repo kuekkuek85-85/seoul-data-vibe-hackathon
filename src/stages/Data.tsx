@@ -342,6 +342,7 @@ async function chartToPng(box: HTMLElement, title: string): Promise<Blob> {
   if (!svg) throw new Error("그래프를 찾지 못했어요.");
   const { width, height } = svg.getBoundingClientRect();
   const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.querySelectorAll(".recharts-tooltip-cursor").forEach((n) => n.remove()); // 마우스 올린 막대의 회색 강조는 빼고
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("width", String(width));
   clone.setAttribute("height", String(height));
