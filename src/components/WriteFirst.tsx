@@ -199,7 +199,7 @@ export function WriteFirst({
         {reviews.filter((r) => r.reviewer_type === "mentor" || r.reviewer_type === "peer").length > 0 && (
           <section>
             <h4 className="mb-2 flex items-center gap-1.5 font-bold">
-              <UserCheck className="h-4 w-4" /> 멘토·동료 확인
+              <UserCheck className="h-4 w-4" /> 멘토 확인
             </h4>
             <ul className="space-y-1.5 text-sm">
               {reviews
