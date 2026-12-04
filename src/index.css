@@ -112,3 +112,50 @@
 @media (prefers-reduced-motion: reduce) {
   .nyang-idle, .nyang-roam, .nyang-alert, .nyang-legA, .nyang-legB { animation: none; }
 }
+
+/* ── 학생·관람 화면 움직임 (html.motion-on 일 때만. 운영진 '화면 움직임 효과'로 끄고 켠다) ── */
+@keyframes fx-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fx-pop { 0% { opacity: 0; transform: scale(0.6); } 70% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes fx-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(-1.5deg); } }
+@keyframes fx-wave { from { transform: translateX(0); } to { transform: translateX(-33.333%); } }
+@keyframes fx-glow { 0%, 100% { box-shadow: 0 0 0 0 hsl(var(--accent) / 0.55); } 50% { box-shadow: 0 0 0 6px hsl(var(--accent) / 0); } }
+@keyframes fx-wiggle { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-12deg); } 94% { transform: rotate(10deg); } 97% { transform: rotate(-5deg); } }
+@keyframes fx-shine { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(320%) skewX(-20deg); } }
+@keyframes fx-confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); }
+}
+@keyframes fx-cheer { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.8); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.05); } 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -10px); } }
+
+html.motion-on .fx-rise { animation: fx-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+html.motion-on .fx-stagger > * { animation: fx-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+html.motion-on .fx-stagger > *:nth-child(2) { animation-delay: 0.07s; }
+html.motion-on .fx-stagger > *:nth-child(3) { animation-delay: 0.14s; }
+html.motion-on .fx-stagger > *:nth-child(4) { animation-delay: 0.21s; }
+html.motion-on .fx-stagger > *:nth-child(5) { animation-delay: 0.28s; }
+html.motion-on .fx-stagger > *:nth-child(n + 6) { animation-delay: 0.35s; }
+html.motion-on .fx-pop > * { animation: fx-pop 0.45s ease-out both; }
+html.motion-on .fx-pop > *:nth-child(2) { animation-delay: 0.08s; }
+html.motion-on .fx-pop > *:nth-child(3) { animation-delay: 0.16s; }
+html.motion-on .fx-pop > *:nth-child(4) { animation-delay: 0.24s; }
+html.motion-on .fx-pop > *:nth-child(n + 5) { animation-delay: 0.32s; }
+html.motion-on .fx-float { animation: fx-float 5s ease-in-out infinite; }
+html.motion-on .fx-wave { width: 150%; max-width: none; animation: fx-wave 9s linear infinite; }
+html.motion-on .fx-glow { animation: fx-glow 1.8s ease-out infinite; }
+html.motion-on .fx-wiggle { animation: fx-wiggle 6s ease-in-out infinite; transform-origin: 50% 20%; }
+html.motion-on .fx-shine { position: relative; overflow: hidden; }
+html.motion-on .fx-shine::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 30%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  animation: fx-shine 4.5s ease-in-out infinite;
+}
+html.motion-on .fx-lift { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+html.motion-on .fx-lift:hover { transform: translateY(-2px); box-shadow: 0 6px 16px -6px rgb(11 42 91 / 0.25); }
+.fx-confetti { position: fixed; inset: 0; z-index: 95; pointer-events: none; overflow: hidden; }
+.fx-confetti i { position: absolute; left: 50%; top: 45%; width: 10px; height: 14px; border-radius: 2px; animation: fx-confetti 1.4s cubic-bezier(0.15, 0.6, 0.35, 1) forwards; }
+.fx-confetti b { position: absolute; left: 50%; top: 38%; white-space: nowrap; border-radius: 9999px; padding: 0.6rem 1.4rem; font-size: 1.6rem; font-weight: 900; color: #fff; background: hsl(var(--ok)); box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.35); animation: fx-cheer 1.9s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  html.motion-on .fx-rise, html.motion-on .fx-stagger > *, html.motion-on .fx-pop > *, html.motion-on .fx-float, html.motion-on .fx-wave,
+  html.motion-on .fx-glow, html.motion-on .fx-wiggle, html.motion-on .fx-shine::after { animation: none; }
+  .fx-confetti { display: none; }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { celebrate } from "@/components/Motion";
 import { motion } from "framer-motion";
 import { Bot, CheckCircle2, Lock, MessageCircleQuestion, UserCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -104,7 +105,10 @@ export function WriteFirst({
 
   const finish = async () => {
     if (!(await run(supabase.rpc("set_stage_state", { p_stage: def.key, p_status: done ? "in_progress" : "done", p_self_checks: checks }), reloadState))) return;
-    if (!done) toast.success("좋아요, 이 단계 끝! 다음 단계가 열리면 바로 넘어가요.");
+    if (!done) {
+      toast.success("좋아요, 이 단계 끝! 다음 단계가 열리면 바로 넘어가요.");
+      celebrate();
+    }
   };
 
   const steps = [
@@ -291,7 +295,9 @@ export function SimpleDone({ stage, ready = true, missing = [] as string[] }: { 
         size="lg"
         variant={done ? "outline" : "default"}
         disabled={!done && !ready}
-        onClick={() => run(supabase.rpc("set_stage_state", { p_stage: stage, p_status: done ? "in_progress" : "done" }), reload)}
+        onClick={async () => {
+          if ((await run(supabase.rpc("set_stage_state", { p_stage: stage, p_status: done ? "in_progress" : "done" }), reload)) && !done) celebrate();
+        }}
       >
         <CheckCircle2 /> {done ? "완료 취소" : "이 단계 완료"}
       </Button>

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GateMark, WaveBand } from "@/components/brand";
 import { AttendanceGate } from "@/components/AttendanceGate";
+import { DoneCelebration, useMotionClass } from "@/components/Motion";
 import { HelpButton } from "@/components/HelpButton";
 import { StageTransition } from "@/components/StageTransition";
 import { PresentingView } from "@/components/PresentingView";
@@ -27,6 +28,7 @@ export default function StudentPage() {
     return () => document.documentElement.classList.remove("student-ui");
   }, []);
   const { me, loading: meLoading } = useMe();
+  useMotionClass(event?.motion_enabled);
 
   if (loading || meLoading) return <Centered>불러오는 중이에요...</Centered>;
   if (error || !event) return <Centered>{error ?? "행사 정보를 찾지 못했어요."}</Centered>;
@@ -65,9 +67,13 @@ function JoinForm() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-dm-900 via-dm-800 to-dm-600 p-6">
-      <GateMark className="pointer-events-none absolute -bottom-6 left-1/2 h-[22rem] w-[30rem] -translate-x-1/2 text-white/[0.07]" />
-      <WaveBand className="pointer-events-none absolute inset-x-0 bottom-10 h-16 w-full text-dm-200" />
-      <Card className="relative w-full max-w-md shadow-xl">
+      <div className="pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2">
+        <GateMark className="fx-float h-[22rem] w-[30rem] text-white/[0.07]" />
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-10 overflow-hidden">
+        <WaveBand className="fx-wave h-16 w-full text-dm-200" />
+      </div>
+      <Card className="fx-rise relative w-full max-w-md shadow-xl">
         <CardHeader>
           <div className="mb-1 flex items-center gap-2 text-dm-700">
             <GateMark className="h-8 w-10" />
@@ -150,7 +156,7 @@ function StudentShell() {
       <header className="sticky top-0 z-40 bg-dm-900 text-white shadow">
         <div className="flex items-center justify-between gap-4 px-5 py-2.5">
           <div className="flex min-w-0 items-center gap-3">
-            <GateMark className="h-8 w-10 shrink-0 text-dm-300" />
+            <GateMark className="fx-float h-8 w-10 shrink-0 text-dm-300" />
             <div className="min-w-0">
               <div className="truncate text-xs text-dm-200">{event.name}</div>
               <div className="truncate text-lg font-bold">
@@ -160,7 +166,7 @@ function StudentShell() {
             </div>
           </div>
           <div className="flex items-center gap-5">
-            <div className="hidden rounded-xl bg-white/10 px-3 py-1 text-right md:block">
+            <div className="fx-shine hidden rounded-xl bg-white/10 px-3 py-1 text-right md:block">
               <div className="text-xs text-dm-200">지금 단계</div>
               <div className="font-bold">{STAGE_MAP[current]?.name}</div>
             </div>
@@ -173,7 +179,7 @@ function StudentShell() {
 
       <div className="flex">
         <nav className="sticky top-[4.1rem] hidden h-[calc(100vh-4.1rem)] w-64 shrink-0 overflow-y-auto border-r bg-card p-3 lg:block" aria-label="단계">
-          <ol className="space-y-1">
+          <ol className="fx-stagger space-y-1">
             {STAGES.map((s) => {
               const isOpen = opened.has(s.key);
               const st = states.find((x) => x.stage === s.key)?.status;
@@ -186,7 +192,7 @@ function StudentShell() {
                       setFollowPresent(false);
                     }}
                     className={cn(
-                      "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left",
+                      "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors",
                       viewing === s.key ? "bg-dm-700 text-white shadow-sm" : isOpen ? "text-dm-900 hover:bg-dm-50" : "cursor-not-allowed text-muted-foreground/60",
                     )}
                   >
@@ -194,7 +200,7 @@ function StudentShell() {
                     <span className="flex-1">{s.name}</span>
                     {!isOpen && <Lock className="h-3.5 w-3.5" />}
                     {st === "done" && <span className="text-xs font-bold">완료</span>}
-                    {s.key === current && viewing !== s.key && <span className="h-2 w-2 rounded-full bg-accent" />}
+                    {s.key === current && viewing !== s.key && <span className="fx-glow h-2 w-2 rounded-full bg-accent" />}
                   </button>
                 </li>
               );
@@ -231,13 +237,16 @@ function StudentShell() {
                 </Button>
               )}
               <EntriesProvider key={viewing} stage={viewing}>
-                <StageBody stage={viewing} />
+                <div className="fx-rise">
+                  <StageBody stage={viewing} />
+                </div>
               </EntriesProvider>
             </>
           )}
         </main>
       </div>
       <HelpButton />
+      <DoneCelebration />
     </div>
   );
 }
