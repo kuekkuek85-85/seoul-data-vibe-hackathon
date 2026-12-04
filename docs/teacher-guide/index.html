@@ -151,6 +151,10 @@ dialog p{color:#fff;margin:8px 4px;font-size:15px}
   <h3>5. 관람 화면 띄우기</h3>
   <figure><img src="img/v01_screen_stage.jpg" alt="관람 화면" loading="lazy"><figcaption><b>관람 화면.</b> 대시보드 오른쪽 위 <span class="k">관람 화면</span>을 눌러 프로젝터 쪽 창에 띄우고 F11로 전체 화면을 켭니다. 지금 단계와 오늘 남길 것을 보여 주고, 발표와 시상 때는 자동으로 바뀝니다.</figcaption></figure>
 
+  <h3>6. 플래카드 띄우기 (단체 사진)</h3>
+  <p>대시보드 <b>맨 왼쪽</b> <span class="k">플래카드</span> 탭입니다. 행사 맨 마지막 단체 사진 때 프로젝터에 띄워 배경으로 씁니다. <span class="k">전체 화면으로 띄우기</span>를 누르면 화면 가득 나오고, <b>Esc</b>로 나옵니다. 장소와 주최 문구는 위 칸에서 고칠 수 있고, <span class="k">처음 문구로</span>를 누르면 원래대로 돌아가요.</p>
+  <figure><img src="img/a00_banner.jpg" alt="플래카드" loading="lazy"><figcaption><b>플래카드.</b> 2026학년도 2학기 동대문구 데이터 기반 바이브 코딩 해커톤, 2026. 12. 5. 토요일, 장평중학교 2층 이룸. 아래 띠에 주관(장평중학교), 주최(장평중·동대문중·전동중·중화중·상계제일중·홍대사대부중), 함께(서울시립대학교).</figcaption></figure>
+
   <div class="note"><b>미리 연습하실 때.</b> 대시보드에서 누르는 버튼은 실제 행사 화면에 바로 반영됩니다. 연습을 마치면 운영 담당 선생님께 알려 주세요. 단계를 처음 상태로 되돌려 둡니다. 학생 화면은 명단에 있는 학생만 들어갈 수 있어서, 학생 화면 연습용 계정이 필요하면 운영 담당 선생님께 요청해 주세요.</div>
 
   <details class="fb" data-sec="공통"><summary>테스트 체크리스트와 의견 (공통)</summary>
@@ -447,14 +451,21 @@ dialog p{color:#fff;margin:8px 4px;font-size:15px}
   <ol class="steps">
     <li><span class="k">심사·시상</span> 탭 맨 위에서 심사위원별 채점 진행률을 확인합니다.</li>
     <li>"시상 집계" 표는 평균 점수 순입니다. 동점이면 1영역, 2영역 점수 순으로 정해요. <b>목표 인원</b>을 넣으면 누적 인원 기준으로 선이 그어지고, 걸치는 팀이 있으면 포함·제외 두 경우를 알려 줍니다.</li>
-    <li>상 줄 팀의 <b>수상</b> 칸을 체크하고 <span class="k">수상 팀 저장</span>. <b>상 이름은 선택</b>이에요. 비워 두면 "수상"으로 보이고, "대상"처럼 적으면 그 이름으로 보여요(이름을 쓰면 수상 칸이 자동으로 체크돼요). 상장용 명단은 <span class="k">수상 명단 CSV</span>로 받습니다.</li>
+    <li>상 줄 팀의 <b>수상</b> 칸을 체크합니다. 체크한 팀은 아래 <b>상 이름 짓기와 상장</b> 칸에 팀원(학교·학번·이름)과 함께 나와요.</li>
+    <li><b>상 이름 짓기</b>: 1등·2등 대신 팀이 잘한 점으로 이름을 짓습니다. <span class="k">팀 기록으로 상 이름 추천받기</span>를 누르면 AI가 아이디어·데이터 검증·디버깅 기록과 심사 점수를 보고 팀마다 후보 3개를 냅니다(예: "꼼꼼한 검증상", "밤길 지킴이상"). 학생 이름과 학번은 AI에 보내지 않아요. 후보를 누르면 <b>상 이름</b>과 <b>상장 문구</b>가 같이 채워지고, 둘 다 직접 고칠 수 있어요. 다른 팀과 이름이 겹치면 주황색으로 알려 줍니다. 비워 두면 "수상"으로 나와요.</li>
+    <li><span class="k">수상 팀 저장</span>. 저장하지 않은 바꾼 내용이 있으면 버튼 옆에 알려 줍니다.</li>
+    <li><b>상장</b>: <span class="k">상장 미리보기 · 인쇄</span>에서 <b>한 사람에 한 장</b>(학교·학번·성명·팀) 또는 <b>팀에 한 장</b>(팀원 표)을 고르고 <span class="k">인쇄 · PDF로 저장</span>. A4 세로로 나옵니다. 아래쪽 <b>주는 곳</b>은 미리보기 위 칸에서 고치면 저장돼요. 명단 파일이 필요하면 <span class="k">수상 명단 CSV</span>(상장 문구 열 포함).</li>
     <li><b>9 사후 설문·시상</b>을 열고, <span class="k">설문</span> 탭에서 사후 설문의 <b>학생 화면에 열기</b>를 켭니다.</li>
     <li>시상: <span class="k">다음 상 공개</span>를 누를 때마다 낮은 상부터 한 팀씩 관람 화면에서 카드가 뒤집힙니다. 학생 화면에는 공개된 상만 보여요. 잘못 눌렀다면 <span class="k">처음부터</span>.</li>
   </ol>
   <figure class="tall"><img src="img/a10_judging.jpg" alt="심사 시상 탭" loading="lazy"><figcaption><b>심사·시상 탭.</b> 채점 진행률, 점수 입력, 순위 표(평균, 영역별, 심사 수, 인원, 누적), 수상 체크와 상 이름(선택) 칸.</figcaption></figure>
-  <figure><img src="img/a10c_award_pick.jpg" alt="수상 체크와 상 이름" loading="lazy"><figcaption><b>수상 고르기.</b> 수상 칸을 체크한 팀만 저장돼요. 이 예에서는 Z90만 "대상"이라고 이름을 붙이고 나머지는 비워 두었어요.</figcaption></figure>
+  <figure><img src="img/a10d_award_names.jpg" alt="상 이름 짓기와 상장" loading="lazy"><figcaption><b>상 이름 짓기와 상장.</b> 체크한 팀마다 팀원, 상 이름, 상장 문구("위 팀은 해커톤에서 … 우수한 성과를 거두었으므로")가 있고, 아래에 AI 후보 3개가 칩으로 나와요. 고른 후보는 진하게 보입니다.</figcaption></figure>
   <div class="pair">
-    <figure><img src="img/v03_screen_awards.jpg" alt="관람 화면 시상" loading="lazy"><figcaption><b>관람 화면 시상.</b> 공개한 상만 카드가 열립니다.</figcaption></figure>
+    <figure class="tall"><img src="img/a10e_cert_person.jpg" alt="개인 상장" loading="lazy"><figcaption><b>한 사람에 한 장.</b> 상 이름, 학교·학번·성명·팀, 상장 문구, 날짜, 주는 곳. 수상 팀 학생도 상이 공개되면 학생 화면의 <span class="k">내 상장 보기</span>로 자기 상장을 열어 PDF로 저장할 수 있어요.</figcaption></figure>
+    <figure class="tall"><img src="img/a10f_cert_team.jpg" alt="팀 상장" loading="lazy"><figcaption><b>팀에 한 장.</b> 팀원 표(학교, 학번, 성명)가 들어갑니다.</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="img/v03_screen_awards.jpg" alt="관람 화면 시상" loading="lazy"><figcaption><b>관람 화면 시상.</b> 공개한 상만 카드가 열립니다. 방금 공개한 상은 크게, 상 이름과 팀, 팀원의 학교·학번·이름, 상장 문구가 함께 나와요.</figcaption></figure>
     <figure class="tall"><img src="img/s13_wrapup.jpg" alt="학생 마무리 화면" loading="lazy"><figcaption><b>학생 화면.</b> 사후 설문 링크(참가 코드가 자동으로 들어가요), 회고 네 칸, 공개된 상.</figcaption></figure>
   </div>
   <figure><img src="img/s13b_reflect.jpg" alt="회고 네 칸" loading="lazy"><figcaption><b>회고.</b> 데이터에서 알게 된 것, AI 결과를 그대로 믿으면 안 됐던 순간, <b>원래 내가 알고 있던 바이브 코딩 방식과 다른 점</b>(새 질문), 다음에 더 해 보고 싶은 것. 내보내기 CSV에는 "회고_바이브코딩차이" 열로 들어가요.</figcaption></figure>
@@ -479,6 +490,9 @@ dialog p{color:#fff;margin:8px 4px;font-size:15px}
     <label><input type="checkbox">심사 링크로 들어가 채점을 저장했다</label>
     <label><input type="checkbox">대시보드에서 점수를 직접 입력해 봤다</label>
     <label><input type="checkbox">수상 체크(상 이름은 비워도 됨) 저장, 다음 상 공개, 수상 명단 CSV까지 해 봤다</label>
+    <label><input type="checkbox">AI 상 이름 추천을 받아 후보를 골라 봤다</label>
+    <label><input type="checkbox">상장 미리보기에서 한 사람에 한 장 / 팀에 한 장을 바꿔 보고 PDF로 저장해 봤다</label>
+    <label><input type="checkbox">플래카드를 전체 화면으로 띄워 봤다</label>
     <label><input type="checkbox">랜덤 섞기로 발표 순서를 정하고, 발표 4분 뒤 질의응답 1분으로 넘어가는 것을 봤다</label>
     <textarea placeholder="헷갈렸던 화면, 바꾸고 싶은 문구, 오류를 적어 주세요"></textarea>
     <div class="row"><button type="button" class="copy">의견 복사하기</button><span class="small out"></span></div>
