@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import { AutoField } from "@/components/AutoField";
 import { ImageUpload } from "@/components/ImageUpload";
 import { WriteFirst } from "@/components/WriteFirst";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useEntries } from "@/hooks/useEntries";
 import { useMe } from "@/hooks/useMe";
 import { useTeamTable } from "@/hooks/useTeamTable";
@@ -67,74 +65,6 @@ export function AcceptanceChecks() {
   );
 }
 
-/** 동료 확인(선택): 다른 팀 1팀의 기획을 읽고 한 줄 코멘트 */
-function PeerReview() {
-  const { me } = useMe();
-  const { rows: teams } = useTeamTable<{ id: string; code: string; name: string }>("teams", null, { order: "code", realtime: false });
-  const [target, setTarget] = useState("");
-  const [view, setView] = useState<{ entries: Record<string, string> } | null>(null);
-  const [comment, setComment] = useState("");
-
-  useEffect(() => {
-    if (!target) return setView(null);
-    supabase.rpc("peer_view", { p_team: target }).then(({ data }) => setView(data as { entries: Record<string, string> }));
-  }, [target]);
-
-  const send = async () => {
-    if (!comment.trim() || !me) return;
-    const { error } = await supabase.from("reviews").insert({
-      team_id: target,
-      stage: "plan",
-      reviewer_type: "peer",
-      reviewer_name: `${me.team.code} ${me.team.name}`,
-      reviewer_team_id: me.team.id,
-      comment: comment.trim(),
-    });
-    if (error) return toast.error("보내지 못했어요.");
-    toast.success("코멘트를 보냈어요.");
-    setComment("");
-  };
-
-  return (
-    <div className="space-y-3">
-      <select className="h-10 w-full rounded-md border bg-background px-3" value={target} onChange={(e) => setTarget(e.target.value)}>
-        <option value="">다른 팀 고르기</option>
-        {teams.filter((t) => t.id !== me?.team.id).map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.code} {t.name}
-          </option>
-        ))}
-      </select>
-      {view && (
-        <div className="space-y-1 rounded-md bg-muted p-3 text-sm">
-          {Object.entries(view.entries ?? {}).map(([k, v]) => (
-            <div key={k}>
-              <b>{PLAN_LABELS[k] ?? k}</b>: {v}
-            </div>
-          ))}
-          {Object.keys(view.entries ?? {}).length === 0 && <div>아직 쓴 내용이 없어요.</div>}
-        </div>
-      )}
-      {target && (
-        <div className="flex gap-2">
-          <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="좋은 점 하나, 궁금한 점 하나를 한 줄로" />
-          <Button onClick={send}>보내기</Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-const PLAN_LABELS: Record<string, string> = {
-  app_name: "앱 이름",
-  one_liner: "한 줄 소개",
-  scenario_1: "사용 장면 1",
-  scenario_2: "사용 장면 2",
-  features: "꼭 필요한 기능",
-  data_plan: "데이터 사용 계획",
-  insight: "인사이트",
-};
-
 export function Plan() {
   const { me } = useMe();
   const { rows: checks } = useTeamTable<Check>("acceptance_checks", me?.team.id, { order: "order" });
@@ -179,9 +109,6 @@ export function Plan() {
         <GuardCheck field="guard_privacy" label="개인정보를 앱에 넣거나 보여 주지 않아요" />
         <GuardCheck field="guard_copyright" label="데이터 출처를 앱에 표시해요 (저작권)" />
         <GuardCheck field="guard_fair" label="특정 지역이나 사람을 불공정하게 다루지 않아요" />
-      </Section>
-      <Section title="동료 확인 (선택)" desc="다른 팀 기획서를 읽고 한 줄 코멘트를 남겨요.">
-        <PeerReview />
       </Section>
       <WriteFirst def={STAGE_MAP.plan} extraReady={{ ok: missing.length === 0, missing }} />
     </div>
