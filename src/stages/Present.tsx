@@ -18,6 +18,8 @@ import type { Feedback, SlideTemplate } from "@/lib/types";
 import { RubricButton } from "@/components/RubricGuide";
 import { Section, StageHeader } from "./ui";
 
+const IMAGE_KIND_LABEL: Record<string, string> = { capture: "앱 캡처 (구현 단계)", sketch: "화면 스케치 (기획 단계)", chart: "그래프 (데이터 단계)" };
+
 /** 발표 디자인 10종 중에서 고르기 (표지 미리보기) */
 function ThemePicker({ template, slots, onPick }: { template: SlideTemplate; slots: Record<string, unknown>; onPick: (k: string) => void }) {
   const cur = (slots.theme_key as string) || DEFAULT_THEME_KEY;
@@ -181,13 +183,20 @@ function SlideEditor() {
               ) : s.kind === "image" ? (
                 <select className="h-10 w-full rounded-md border bg-background px-3" value={String(slots[s.key] ?? "")} onChange={(e) => save(s.key, e.target.value)}>
                   <option value="">이미지 고르기</option>
-                  {images
-                    .filter((im) => (s.from ? im.kind === s.from : true))
-                    .map((im) => (
-                      <option key={im.id} value={imageUrl(im)}>
-                        {im.caption || im.storage_path.split("/").pop()}
-                      </option>
-                    ))}
+                  {/* 칸에 맞는 종류를 먼저, 나머지 종류(스케치 등)도 고를 수 있게 묶어서 보여 준다 */}
+                  {[...new Set([s.from, "capture", "sketch", "chart"].filter(Boolean) as string[])].map((k) => {
+                    const list = images.filter((im) => im.kind === k);
+                    if (!list.length) return null;
+                    return (
+                      <optgroup key={k} label={IMAGE_KIND_LABEL[k] ?? k}>
+                        {list.map((im) => (
+                          <option key={im.id} value={imageUrl(im)}>
+                            {im.caption || im.storage_path.split("/").pop()}
+                          </option>
+                        ))}
+                      </optgroup>
+                    );
+                  })}
                 </select>
               ) : s.kind === "list" ? (
                 <Textarea rows={3} defaultValue={listToText(slots[s.key])} onBlur={(e) => save(s.key, e.target.value.split("\n").filter(Boolean))} />
