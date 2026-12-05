@@ -25,8 +25,11 @@ export default function ScreenPage() {
           <PresentingView big />
         </div>
       ) : event.current_stage === "wrapup" && (event.awards_revealed ?? 0) > 0 ? (
-        <div className="mt-10 flex-1">
-          <div className="mb-8 text-center text-5xl font-black">시상</div>
+        <div className="relative mt-10 flex-1">
+          <div className="award-ambient pointer-events-none fixed inset-0 overflow-hidden opacity-40" aria-hidden="true">
+            <div className="award-beams" />
+          </div>
+          <div className="award-gold-text relative mb-8 text-center text-5xl font-black">시상</div>
           <AwardsReveal big />
         </div>
       ) : (

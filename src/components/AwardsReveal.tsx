@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Award as AwardIcon } from "lucide-react";
+import { AwardIntro, Fireworks, Sparkles, motionAllowed } from "@/components/AwardFx";
 import { CertificatePrint, certBody, type CertData, type CertMember } from "@/components/Certificate";
 import { GateMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,26 @@ export function AwardsReveal({ big = false }: { big?: boolean }) {
   }, [load, event?.awards_revealed]);
 
   const revealed = awards.filter((a) => a.order < (event?.awards_revealed ?? 0));
+  const lastId = revealed[revealed.length - 1]?.id;
+  const mineId = me?.team ? revealed.find((a) => a.team_id === me.team.id)?.id : undefined;
+
+  // 새로 공개된 상이 생긴 순간에만 연출 (처음 열거나 새로고침할 때는 다시 터뜨리지 않는다)
+  const seen = useRef<string | null | undefined>(undefined);
+  const [intro, setIntro] = useState<string | null>(null);
+  const [boom, setBoom] = useState(0);
+  useEffect(() => {
+    if (!awards.length) return;
+    const prev = seen.current;
+    seen.current = lastId ?? null;
+    if (prev === undefined || !lastId || prev === lastId || !motionAllowed()) return;
+    if (big) setIntro(lastId);
+    else if (mineId === lastId) setBoom((b) => b + 1); // 학생 화면: 우리 팀이 받으면 폭죽
+  }, [lastId, awards.length, big, mineId]);
+  const endIntro = useCallback(() => {
+    setIntro(null);
+    setBoom((b) => b + 1);
+  }, []);
+
   if (!revealed.length) return <p className={cn(big ? "text-3xl text-slate-300" : "text-muted-foreground")}>곧 시상이 시작돼요.</p>;
   const last = revealed[revealed.length - 1];
 
@@ -56,21 +77,29 @@ export function AwardsReveal({ big = false }: { big?: boolean }) {
   });
   const mine = me?.team ? revealed.find((a) => a.team_id === me.team.id) : undefined;
 
+  const introAward = intro ? revealed.find((a) => a.id === intro) : undefined;
+
   return (
     <div className="space-y-4">
+      <AnimatePresence>
+        {introAward && <AwardIntro key={introAward.id} awardName={introAward.award_name || "수상"} team={teamLabel(teams[introAward.team_id])} onDone={endIntro} />}
+      </AnimatePresence>
+      {boom > 0 && <Fireworks key={boom} duration={big ? 7 : 3.5} power={big ? 1.15 : 0.9} onDone={() => setBoom(0)} />}
       <AnimatePresence>
         {big && (
           <motion.div
             key={last.id}
-            initial={{ scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", duration: 0.9 }}
-            className="relative mx-auto mb-10 max-w-5xl overflow-hidden rounded-3xl border-4 border-sky-300/70 bg-gradient-to-br from-[#0b2350] to-[#163f86] px-12 py-10 text-center text-white shadow-2xl"
+            initial={{ scale: 0.6, opacity: 0, rotateX: 25 }}
+            animate={{ scale: 1, opacity: 1, rotateX: 0 }}
+            transition={{ type: "spring", duration: 1.1, bounce: 0.35 }}
+            className="award-frame mx-auto mb-10 max-w-5xl rounded-[1.75rem]"
           >
-            <GateMark className="pointer-events-none absolute -right-6 -top-4 h-56 w-72 text-white/[0.06]" />
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b2350] to-[#163f86] px-12 py-10 text-center text-white">
+            <Sparkles />
+            <GateMark className="fx-float pointer-events-none absolute -right-6 -top-4 h-56 w-72 text-white/[0.06]" />
             <div className="relative">
               <div className="text-2xl font-bold tracking-[0.4em] text-sky-200">상 장</div>
-              <div className="mt-2 text-6xl font-black text-sky-300">{last.award_name || "수상"}</div>
+              <div className="award-gold-text mt-2 text-6xl font-black">{last.award_name || "수상"}</div>
               <div className="mt-5 text-5xl font-black">
                 {teamLabel(teams[last.team_id])}
               </div>
@@ -87,6 +116,7 @@ export function AwardsReveal({ big = false }: { big?: boolean }) {
               </table>
               <p className="mx-auto mt-6 max-w-4xl text-2xl leading-relaxed text-slate-200">{certBody(certOf(last), event?.name ?? "해커톤")}</p>
             </div>
+          </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -103,13 +133,19 @@ export function AwardsReveal({ big = false }: { big?: boolean }) {
       )}
 
       <div className={cn("grid gap-3", big ? "grid-cols-3" : "sm:grid-cols-2")}>
-        {revealed.map((a) => (
+        {revealed.map((a, i) => (
           <motion.div
             key={a.id}
-            initial={{ rotateY: 90, opacity: 0 }}
-            animate={{ rotateY: 0, opacity: 1 }}
-            transition={{ duration: 0.6 }}
-            className={cn("rounded-xl border p-4", big ? "border-slate-600 bg-slate-800 text-white" : "border-dm-200 bg-card")}
+            initial={{ rotateY: 90, opacity: 0, y: 20 }}
+            animate={{ rotateY: 0, opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: i * 0.06 }}
+            whileHover={{ y: -4, scale: 1.02 }}
+            className={cn(
+              "rounded-xl border p-4",
+              big ? "border-slate-600 bg-slate-800 text-white" : "border-dm-200 bg-card",
+              big && a.id === last.id && "border-amber-300/80 bg-gradient-to-br from-slate-800 to-amber-900/40 shadow-[0_0_24px_rgb(255_213_74/0.35)]",
+              !big && a.id === mineId && "border-amber-400 bg-amber-50",
+            )}
           >
             <div className={cn("font-extrabold", big ? "text-xl text-sky-300" : "text-dm-700")}>{a.award_name || "수상"}</div>
             <div className={cn("font-bold", big ? "text-2xl" : "text-xl")}>
