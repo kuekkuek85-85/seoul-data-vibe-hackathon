@@ -167,7 +167,7 @@ function StudentShell() {
             </div>
           </div>
           <div className="flex items-center gap-3 sm:gap-5">
-            <RubricButton variant="ghost" className="border border-amber-300/60 text-amber-200 hover:bg-white/10 hover:text-amber-100" label="채점 기준" />
+            <RubricButton className="fx-glow bg-amber-400 font-extrabold text-dm-900 shadow-md hover:bg-amber-300" label="시상 채점 기준" />
             <div className="fx-shine hidden rounded-xl bg-white/10 px-3 py-1 text-right md:block">
               <div className="text-xs text-dm-200">지금 단계</div>
               <div className="font-bold">{STAGE_MAP[current]?.name}</div>
