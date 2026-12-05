@@ -105,10 +105,19 @@ export function SlideView({ template, index, slots }: { template: SlideTemplate;
                     </div>
                   ) : null}
                   {qr && asText(get(qr.key)) && (
-                    <div className="flex items-center gap-4 rounded-lg bg-white p-3">
+                    <a
+                      href={/^https?:\/\//i.test(asText(get(qr.key))) ? asText(get(qr.key)) : `https://${asText(get(qr.key))}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="누르면 앱이 새 탭에서 열려요"
+                      className="flex items-center gap-4 rounded-lg bg-white p-3 transition-shadow hover:shadow-[0_0_0_4px_rgba(250,204,21,0.9)]"
+                    >
                       <QRCodeSVG value={asText(get(qr.key))} size={150} />
-                      <div style={{ color: "#0f172a", fontSize: 18, maxWidth: 260, wordBreak: "break-all" }}>{asText(get(qr.key))}</div>
-                    </div>
+                      <div style={{ color: "#0f172a", fontSize: 18, maxWidth: 260, wordBreak: "break-all" }}>
+                        {asText(get(qr.key))}
+                        <div style={{ marginTop: 8, color: "#2563eb", fontSize: 16, fontWeight: 700 }}>눌러서 앱 열기 ↗</div>
+                      </div>
+                    </a>
                   )}
                 </div>
               )}
