@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarChart3, Bot, CheckCircle2, Circle, ExternalLink, FileText, HelpCircle, ImageDown, FileUp, Lightbulb, Plus, Search, SearchX, ShieldCheck, Trash2 } from "lucide-react";
+import { BarChart3, Bot, CheckCircle2, Circle, ExternalLink, FileText, HelpCircle, ImageDown, FileUp, Lightbulb, Plus, RefreshCw, Search, SearchX, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AutoField } from "@/components/AutoField";
 import { ImageUpload, saveTeamImage } from "@/components/ImageUpload";
@@ -166,7 +166,26 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
     };
   }, [active?.id, active?.storage_path]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const upload = async (file: File) => {
+  // 잘못 올린 파일 지우기 (저장소 파일 + 기록). replacing이면 새 파일을 올린 뒤 이전 파일을 지운다
+  const removeDataset = async (d: Dataset, quiet = false) => {
+    const { error } = await supabase.from("datasets").delete().eq("id", d.id);
+    if (error) {
+      toast.error("파일을 지우지 못했어요. 다시 눌러 주세요.");
+      return false;
+    }
+    if (d.storage_path) await supabase.storage.from("datasets").remove([d.storage_path]);
+    if (activeId === d.id || !activeId) setActiveId(null);
+    setParsed(null);
+    onParsed(null);
+    await reloadDatasets();
+    if (!quiet) toast.success(`'${d.file_name ?? "CSV"}' 파일을 지웠어요.`);
+    return true;
+  };
+  const askRemove = (d: Dataset) => {
+    if (confirm(`'${d.file_name ?? "CSV"}' 파일을 지울까요?\n이 파일에 적은 열 설명과 점검 체크도 함께 지워져요.`)) removeDataset(d);
+  };
+
+  const upload = async (file: File, replace?: Dataset) => {
     if (!me) return;
     setBusy(true);
     try {
@@ -189,12 +208,13 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
         .select()
         .single();
       if (e2) throw e2;
+      if (replace) await removeDataset(replace, true);
       // 목록을 먼저 새로 읽어야 방금 올린 파일이 '지금 파일'이 된다 (안 그러면 열 설명이 이전 파일에 저장됨)
       await reloadDatasets();
       setActiveId(data.id);
       setParsed(p);
       onParsed(p);
-      toast.success(p.encoding === "euc-kr" ? "EUC-KR 파일이라 한글을 맞춰서 읽었어요." : "파일을 읽었어요.");
+      toast.success(replace ? `'${replace.file_name ?? "이전 파일"}'을 지우고 새 파일로 바꿨어요.` : p.encoding === "euc-kr" ? "EUC-KR 파일이라 한글을 맞춰서 읽었어요." : "파일을 읽었어요.");
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -261,6 +281,27 @@ function DatasetExplorer({ onParsed }: { onParsed: (p: ParsedCsv | null) => void
               열 수: <b className="tabular">{active.columns.length}</b>
             </span>
             <span>인코딩: {active.encoding}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed p-2 text-sm">
+            <span className="text-muted-foreground">파일을 잘못 올렸나요?</span>
+            <Button asChild size="sm" variant="outline" disabled={busy}>
+              <label className="cursor-pointer">
+                <RefreshCw /> 다른 파일로 다시 올리기
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) upload(f, active);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </Button>
+            <Button size="sm" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" disabled={busy} onClick={() => askRemove(active)}>
+              <Trash2 /> 이 파일 지우기
+            </Button>
           </div>
 
           {parsed && (
