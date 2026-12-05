@@ -1,6 +1,7 @@
 import { SetupNotice } from "@/components/SetupNotice";
 import { useEffect, useState } from "react";
 import { LogOut, Monitor } from "lucide-react";
+import { RubricButton } from "@/components/RubricGuide";
 import { StaffLogin } from "@/components/StaffLogin";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -60,6 +61,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             <div className="font-bold">{stageName(event?.current_stage)}</div>
           </div>
           {!event?.ai_enabled && <span className="rounded bg-destructive px-2 py-1 text-xs font-bold text-destructive-foreground">AI 꺼짐</span>}
+          <RubricButton variant="outline" size="sm" className="border-amber-400 text-amber-800 hover:bg-amber-50" />
           <Button variant="outline" size="sm" asChild>
             <a href="/screen" target="_blank" rel="noreferrer">
               <Monitor /> 관람 화면

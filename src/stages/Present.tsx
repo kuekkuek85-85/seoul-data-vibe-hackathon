@@ -15,6 +15,7 @@ import { DEFAULT_THEME_KEY, SLIDE_THEMES } from "@/lib/slideThemes";
 import { callFn, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { Feedback, SlideTemplate } from "@/lib/types";
+import { RubricButton } from "@/components/RubricGuide";
 import { Section, StageHeader } from "./ui";
 
 /** 발표 디자인 10종 중에서 고르기 (표지 미리보기) */
@@ -215,7 +216,12 @@ function ReceivedCheers() {
 export function Present() {
   return (
     <div className="space-y-6">
-      <StageHeader stage="present" />
+      <StageHeader stage="present">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3">
+          <span className="flex-1 font-bold text-amber-950">발표 전에 심사위원이 무엇을 보는지 확인해요. 5개 영역, 100점 만점이에요.</span>
+          <RubricButton variant="accent" />
+        </div>
+      </StageHeader>
       <Cheers />
       <ReceivedCheers />
       <Section title="발표 자료" desc={<>발표 <b>4분</b> + 질의응답 <b>1분</b> · 한 장에 글 5줄 이하</>}>

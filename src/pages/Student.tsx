@@ -11,6 +11,7 @@ import { DoneCelebration, useMotionClass } from "@/components/Motion";
 import { HelpButton } from "@/components/HelpButton";
 import { StageTransition } from "@/components/StageTransition";
 import { PresentingView } from "@/components/PresentingView";
+import { RubricButton } from "@/components/RubricGuide";
 import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
 import { EntriesProvider } from "@/hooks/useEntries";
@@ -165,7 +166,8 @@ function StudentShell() {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-3 sm:gap-5">
+            <RubricButton variant="ghost" className="border border-amber-300/60 text-amber-200 hover:bg-white/10 hover:text-amber-100" label="채점 기준" />
             <div className="fx-shine hidden rounded-xl bg-white/10 px-3 py-1 text-right md:block">
               <div className="text-xs text-dm-200">지금 단계</div>
               <div className="font-bold">{STAGE_MAP[current]?.name}</div>
