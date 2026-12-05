@@ -86,6 +86,21 @@ export function SlideView({ template, index, slots }: { template: SlideTemplate;
                     {asList(get(list.key)).slice(0, list.max ?? 5).map((x, i) => <li key={i}>{x}</li>)}
                   </ul>
                 )}
+                {qr && asText(get(qr.key)) && (
+                  <a
+                    href={/^https?:\/\//i.test(asText(get(qr.key))) ? asText(get(qr.key)) : `https://${asText(get(qr.key))}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="누르면 앱이 새 탭에서 열려요"
+                    className="flex items-center gap-4 self-start rounded-lg bg-white p-3 transition-shadow hover:shadow-[0_0_0_4px_rgba(250,204,21,0.9)]"
+                  >
+                    <QRCodeSVG value={asText(get(qr.key))} size={150} />
+                    <div style={{ color: "#0f172a", fontSize: 18, maxWidth: 260, wordBreak: "break-all" }}>
+                      {asText(get(qr.key))}
+                      <div style={{ marginTop: 8, color: "#2563eb", fontSize: 16, fontWeight: 700 }}>눌러서 앱 열기 ↗</div>
+                    </div>
+                  </a>
+                )}
               </div>
               {slide.layout === "two_col" && list && (
                 <div className="flex-1">
@@ -95,7 +110,7 @@ export function SlideView({ template, index, slots }: { template: SlideTemplate;
                   </ol>
                 </div>
               )}
-              {(img || qr) && (
+              {img && (
                 <div className="flex w-[520px] flex-col items-center justify-center gap-4">
                   {img && typeof get(img.key) === "string" && get(img.key) ? (
                     <img src={String(get(img.key))} alt={img.label} className="max-h-[440px] w-full rounded-lg object-contain" style={{ background: "#fff" }} />
@@ -104,21 +119,6 @@ export function SlideView({ template, index, slots }: { template: SlideTemplate;
                       {img.label}
                     </div>
                   ) : null}
-                  {qr && asText(get(qr.key)) && (
-                    <a
-                      href={/^https?:\/\//i.test(asText(get(qr.key))) ? asText(get(qr.key)) : `https://${asText(get(qr.key))}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      title="누르면 앱이 새 탭에서 열려요"
-                      className="flex items-center gap-4 rounded-lg bg-white p-3 transition-shadow hover:shadow-[0_0_0_4px_rgba(250,204,21,0.9)]"
-                    >
-                      <QRCodeSVG value={asText(get(qr.key))} size={150} />
-                      <div style={{ color: "#0f172a", fontSize: 18, maxWidth: 260, wordBreak: "break-all" }}>
-                        {asText(get(qr.key))}
-                        <div style={{ marginTop: 8, color: "#2563eb", fontSize: 16, fontWeight: 700 }}>눌러서 앱 열기 ↗</div>
-                      </div>
-                    </a>
-                  )}
                 </div>
               )}
             </div>
