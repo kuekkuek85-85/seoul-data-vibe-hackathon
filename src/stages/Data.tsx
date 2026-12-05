@@ -626,10 +626,10 @@ export function Data() {
             <Section title="분석 질문" icon={HelpCircle} desc="그리기 전에, 궁금한 것부터">
               <AutoField field="analysis_questions" label="분석 질문 (1개 이상)" required rows={3} />
             </Section>
-            <Section title="간단 차트" icon={BarChart3} desc="열 고르기 → 그리기 → 저장 (1장 이상)">
+            <Section title="간단 차트" icon={BarChart3} desc="열 고르기 → 그리기 → 저장, 또는 외부에서 만든 그래프 이미지 붙여넣기 (1장 이상)">
               <div className="space-y-5">
                 <SimpleChart parsed={parsed} />
-                <ImageUpload kind="chart" max={MAX_CHARTS} label="저장한 그래프 (한 줄 설명)" allowUpload={false} />
+                <ImageUpload kind="chart" max={MAX_CHARTS} label="저장한 그래프 (한 줄 설명)" pasteable={tab === "analyze"} />
               </div>
             </Section>
             <Section title="외부 AI 사용 기록" icon={Bot} desc="Gemini·ChatGPT를 썼다면 적어요 (선택)">

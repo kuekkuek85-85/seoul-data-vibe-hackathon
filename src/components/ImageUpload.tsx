@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ClipboardPaste, ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,6 +90,22 @@ export function ImageUpload({
     return () => document.removeEventListener("paste", onPaste);
   }, [pasteable, allowUpload]);
 
+  // 버튼으로 붙여 넣기: 복사해 둔 이미지를 클립보드에서 읽는다 (안 되는 브라우저는 Ctrl+V 안내)
+  const pasteFromClipboard = async () => {
+    try {
+      const items = await navigator.clipboard.read();
+      const files: File[] = [];
+      for (const it of items) {
+        const type = it.types.find((t) => t.startsWith("image/"));
+        if (type) files.push(new File([await it.getType(type)], `paste.${type.split("/")[1] || "png"}`, { type }));
+      }
+      if (!files.length) return toast.error("복사한 이미지가 없어요. 그래프 이미지를 먼저 복사해 주세요.");
+      await uploadMany(files);
+    } catch {
+      toast("이 브라우저에서는 버튼으로 못 읽어요. 키보드 Ctrl + V를 눌러 주세요.");
+    }
+  };
+
   const remove = async (r: ChartRow) => {
     await supabase.storage.from(BUCKET[kind]).remove([r.storage_path]);
     await run(supabase.from("charts").delete().eq("id", r.id), reload);
@@ -102,9 +118,16 @@ export function ImageUpload({
           {label} <span className="text-sm text-muted-foreground">({rows.length}/{max})</span>
         </div>
         {allowUpload && (
-          <Button size="sm" variant="outline" disabled={busy || rows.length >= max} onClick={() => input.current?.click()}>
-            <ImagePlus /> {busy ? "올리는 중..." : "이미지 올리기"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {pasteable && (
+              <Button size="sm" disabled={busy || rows.length >= max} onClick={pasteFromClipboard}>
+                <ClipboardPaste /> 복사한 이미지 붙여넣기
+              </Button>
+            )}
+            <Button size="sm" variant="outline" disabled={busy || rows.length >= max} onClick={() => input.current?.click()}>
+              <ImagePlus /> {busy ? "올리는 중..." : "이미지 올리기"}
+            </Button>
+          </div>
         )}
         <input
           ref={input}
