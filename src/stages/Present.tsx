@@ -66,6 +66,38 @@ function PresentersField({ value, onSave }: { value: string; onSave: (v: string)
   );
 }
 
+/** 역할 분담: 팀은 "이름: 맡은 일", 1인 참가는 작업 계획(구현 태스크 순서)을 한 줄씩 */
+function RolesField({ value, onSave }: { value: string; onSave: (v: string[]) => void }) {
+  const { me } = useMe();
+  const { rows: tasks } = useTeamTable<{ id: string; order: number; title: string }>("tasks", me?.team.id, { order: "order" });
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  const solo = (me?.members.length ?? 0) <= 1;
+  const commit = (v: string) => {
+    setText(v);
+    onSave(v.split("\n").map((x) => x.trim()).filter(Boolean));
+  };
+  const fill = () => {
+    if (text.trim() && !confirm("적어 둔 내용을 지우고 새로 채울까요?")) return;
+    const lines = solo
+      ? tasks.filter((t) => t.title.trim()).slice(0, 5).map((t, i) => `${i + 1}단계: ${t.title.trim()}`)
+      : (me?.members ?? []).map((m) => `${m.name}: `);
+    commit(lines.join("\n"));
+  };
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-muted-foreground">
+        {solo ? "혼자 참가했다면 어떤 순서로 계획하고 만들었는지 적어요." : "팀원마다 맡은 일을 한 줄씩 적어요. 예) 김서울: 데이터 찾기·그래프"}
+        <br />심사 5영역 '팀워크 및 주도성'에서 봐요.
+      </p>
+      <Textarea rows={4} value={text} placeholder={solo ? "1단계: 데이터 찾기" : "이름: 맡은 일"} onChange={(e) => setText(e.target.value)} onBlur={() => commit(text)} />
+      <Button type="button" size="sm" variant="outline" onClick={fill} disabled={solo && !tasks.some((t) => t.title.trim())}>
+        {solo ? "구현 태스크로 채우기" : "팀원 이름 넣기"}
+      </Button>
+    </div>
+  );
+}
+
 const listToText = (v: unknown) => (Array.isArray(v) ? v.join("\n") : v == null ? "" : String(v));
 
 function SlideEditor() {
@@ -142,6 +174,8 @@ function SlideEditor() {
               </Label>
               {s.key === "presenters" ? (
                 <PresentersField value={listToText(slots[s.key])} onSave={(v) => save(s.key, v)} />
+              ) : s.key === "roles" ? (
+                <RolesField value={listToText(slots[s.key])} onSave={(v) => save(s.key, v)} />
               ) : s.auto ? (
                 <div className="rounded-md bg-muted p-2 text-sm">{listToText(slots[s.key]) || "자동으로 채워져요"}</div>
               ) : s.kind === "image" ? (

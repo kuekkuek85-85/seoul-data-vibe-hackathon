@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   if (!tpl) return json({ error: "발표 템플릿이 없어요. 운영진에게 알려 주세요." }, 400);
 
   const slides = tpl.slides as SlideDef[];
-  const textSlots = slides.flatMap((s) => s.slots.filter((x) => !x.auto && x.key !== "presenters" && (x.kind === "text" || x.kind === "list")))
+  const textSlots = slides.flatMap((s) => s.slots.filter((x) => !x.auto && x.key !== "presenters" && x.key !== "roles" && (x.kind === "text" || x.kind === "list")))
     .map((x) => ({ key: x.key, label: x.label, kind: x.kind, max: x.max }));
 
   const entries = await teamEntries(ctx.teamId);
@@ -66,13 +66,14 @@ Deno.serve(async (req) => {
       prompt_count: (prompts ?? []).length,
     };
     delete filled.presenters;
+    delete filled.roles;
 
     await logAi(ctx, "present", "slides-gen", input, aiSlots, true, r);
     const { data: existing } = await db.from("team_slides").select("slots").eq("team_id", ctx.teamId).maybeSingle();
-    // 이미지 선택(차트·캡처), 발표자, 디자인은 학생이 고른 것을 유지
+    // 이미지 선택(차트·캡처), 발표자, 역할 분담, 디자인은 학생이 고른 것을 유지
     const keep = Object.fromEntries(
       Object.entries((existing?.slots ?? {}) as Record<string, unknown>).filter(([k]) =>
-        k === "presenters" || k === "theme_key" || slides.some((s) => s.slots.some((x) => x.key === k && x.kind === "image"))),
+        k === "presenters" || k === "roles" || k === "theme_key" || slides.some((s) => s.slots.some((x) => x.key === k && x.kind === "image"))),
     );
     const slots = { ...filled, ...keep };
     await db.from("team_slides").upsert(
