@@ -20,6 +20,7 @@ import { STAGES, STAGE_MAP, type StageKey } from "@/lib/stages";
 import type { StageState } from "@/lib/types";
 import { cn, teamLabel } from "@/lib/utils";
 import { StageBody } from "@/stages";
+import { isTrainingTeam } from "@/components/TrainingExample";
 
 export default function StudentPage() {
   const { event, loading, error } = useEvent();
@@ -132,7 +133,8 @@ function StudentShell() {
   useEffect(() => setFollowPresent(true), [event?.presenting_team_id]);
 
   // 사전 설문이 켜져 있고 필수면, "설문 냈어요"를 누르기 전에는 입장 화면에 머문다
-  const surveyGate = !!(event?.pre_survey_open && event.pre_survey_required && event.pre_survey_url && !me?.participant.pre_survey_done_at);
+  // 교사 연수 팀은 학생 사전 설문을 건너뛴다
+  const surveyGate = !isTrainingTeam(me?.team.code) && !!(event?.pre_survey_open && event.pre_survey_required && event.pre_survey_url && !me?.participant.pre_survey_done_at);
   useEffect(() => {
     if (surveyGate) setViewing("checkin");
   }, [surveyGate, viewing]);

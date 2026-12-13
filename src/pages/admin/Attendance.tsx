@@ -1,3 +1,4 @@
+import { isTrainingTeam } from "@/components/TrainingExample";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Printer, RefreshCw, Trash2, X } from "lucide-react";
@@ -47,7 +48,9 @@ export function Attendance({ data, schools }: { data: Data; schools: School[] })
 
   const schoolName = (id: string | null) => schools.find((s) => s.id === id)?.name ?? "";
   const teamById = Object.fromEntries(data.teams.rows.map((t) => [t.id, t])) as Record<string, Team>;
+  // 교사 연수 팀(연수01 ...)은 학생 서명부에 넣지 않는다
   const all: Row[] = data.participants.rows
+    .filter((p) => !isTrainingTeam(p.team_id ? teamById[p.team_id]?.code : null))
     .map((p) => ({ p, school: schoolName(p.school_id), team: p.team_id ? teamById[p.team_id] : undefined, sig: sigs[p.id] }))
     .sort((a, b) => a.school.localeCompare(b.school, "ko") || a.p.student_no.localeCompare(b.p.student_no) || a.p.name.localeCompare(b.p.name, "ko"));
   const roster = skipTest ? all.filter((r) => r.team?.code !== TEST_TEAM) : all;

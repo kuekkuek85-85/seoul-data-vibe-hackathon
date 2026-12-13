@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronRight, Lightbulb, type LucideIcon } from "lucide-react";
 import { GateMark, WaveBand } from "@/components/brand";
+import { TrainingExampleButton } from "@/components/TrainingExample";
 import { STAGE_MAP, type StageKey } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,7 @@ export function StageHeader({ stage, children }: { stage: StageKey; children?: R
           </div>
         </div>
       </div>
+      <TrainingExampleButton stage={stage} />
       {children}
     </div>
   );

@@ -9,6 +9,7 @@ import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
 import { supabase } from "@/lib/supabase";
 import { teamLabel } from "@/lib/utils";
+import { isTrainingTeam } from "@/components/TrainingExample";
 
 /**
  * 출석 서명: 운영진이 출석부를 열어 두면(events.attendance_open),
@@ -17,7 +18,8 @@ import { teamLabel } from "@/lib/utils";
 export function AttendanceGate({ children }: { children: ReactNode }) {
   const { event } = useEvent();
   const { me, leave } = useMe();
-  const open = !!event?.attendance_open;
+  // 교사 연수 팀은 학생 출석부에 서명하지 않는다
+  const open = !!event?.attendance_open && !isTrainingTeam(me?.team.code);
   const [signed, setSigned] = useState<boolean | null>(null);
   const [empty, setEmpty] = useState(true);
   const [saving, setSaving] = useState(false);
