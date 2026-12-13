@@ -28,7 +28,8 @@ export function AwardsReveal({ big = false }: { big?: boolean }) {
   const [showCert, setShowCert] = useState(false);
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from("awards").select("id, award_name, citation, order, team_id").order("order");
+    if (!event?.id) return;
+    const { data } = await supabase.from("awards").select("id, award_name, citation, order, team_id").eq("event_id", event.id).order("order");
     const list = (data ?? []) as Award[];
     setAwards(list);
     if (!list.length) return;
@@ -38,7 +39,7 @@ export function AwardsReveal({ big = false }: { big?: boolean }) {
     // 공개된 수상 팀의 팀원(학교·학번·이름)만 돌려주는 RPC (다른 팀 명단은 원래 볼 수 없음)
     const { data: m } = await supabase.rpc("revealed_award_members");
     setMembers(Object.fromEntries(((m ?? []) as { team_id: string; members: CertMember[] }[]).map((r) => [r.team_id, r.members ?? []])));
-  }, []);
+  }, [event?.id]);
 
   useEffect(() => {
     load();

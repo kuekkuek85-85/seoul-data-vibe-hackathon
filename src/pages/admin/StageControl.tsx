@@ -1,3 +1,5 @@
+import { getScopeEvent } from "@/lib/scope";
+import { BASE } from "@/lib/route";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -178,6 +180,7 @@ export function SettingsPanel({ teams }: { teams: { id: string; code: string; na
     supabase
       .from("staff_members")
       .select("*")
+      .eq("event_id", getScopeEvent() ?? "")
       .order("kind")
       .order("name")
       .then(({ data }) => setStaff((data ?? []) as Staff[]));
@@ -188,7 +191,7 @@ export function SettingsPanel({ teams }: { teams: { id: string; code: string; na
   }, []);
 
   if (!event) return null;
-  const base = location.origin;
+  const base = location.origin + BASE;
   const reissue = async (role: "mentor" | "judge") => {
     if (!confirm("코드를 바꾸면 이전 링크로는 들어올 수 없어요. 바꿀까요?")) return;
     const r = await callFn<{ code: string }>("admin", { action: "reissue_code", role });

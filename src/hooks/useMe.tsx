@@ -6,6 +6,8 @@ type Ctx = {
   me: Me | null;
   loading: boolean;
   join: (school_id: string, student_no: string, name: string) => Promise<void>;
+  /** 교사 연수: 이름 + 팀으로 입장 (명단 없음) */
+  joinTraining: (event_id: string, name: string, team_id: string) => Promise<void>;
   reload: () => Promise<void>;
   leave: () => Promise<void>;
 };
@@ -14,6 +16,7 @@ const MeCtx = createContext<Ctx>({
   me: null,
   loading: true,
   join: async () => {},
+  joinTraining: async () => {},
   reload: async () => {},
   leave: async () => {},
 });
@@ -60,13 +63,21 @@ export function MeProvider({ children }: { children: ReactNode }) {
     [reload],
   );
 
+  const joinTraining = useCallback(
+    async (event_id: string, name: string, team_id: string) => {
+      await callFn("join", { training: true, event_id, name, team_id });
+      await reload();
+    },
+    [reload],
+  );
+
   const leave = useCallback(async () => {
     await supabase.auth.signOut();
     setMe(null);
     await ensureSession();
   }, []);
 
-  return <MeCtx.Provider value={{ me, loading, join, reload, leave }}>{children}</MeCtx.Provider>;
+  return <MeCtx.Provider value={{ me, loading, join, joinTraining, reload, leave }}>{children}</MeCtx.Provider>;
 }
 
 export const useMe = () => useContext(MeCtx);

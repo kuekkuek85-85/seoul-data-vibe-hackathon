@@ -3,12 +3,19 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { useAdminData } from "@/hooks/useAdminData";
 import { supabase } from "@/lib/supabase";
+import { scopeFilter } from "@/lib/scope";
 import type { School } from "@/lib/types";
 import { downloadCsv } from "@/lib/utils";
 
 type Data = ReturnType<typeof useAdminData>;
 
-const all = async (table: string) => (await supabase.from(table).select("*")).data ?? [];
+// 지금 행사 것만 내보낸다 (해커톤과 교사 연수가 한 DB에 있음)
+const all = async (table: string) => {
+  const f = await scopeFilter(table);
+  const q = supabase.from(table).select("*");
+  const { data } = await (!f ? q : f.eq !== undefined ? q.eq(f.col, f.eq) : q.in(f.col, f.in ?? []));
+  return data ?? [];
+};
 const mins = (a?: string | null, b?: string | null) => (a && b ? Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000) : "");
 
 /**

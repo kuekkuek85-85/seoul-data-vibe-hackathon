@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useEvent } from "@/hooks/useEvent";
 import { supabase } from "@/lib/supabase";
+import { getScopeEvent, scopeFilter, withScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 
 export const STAFF_KINDS = ["교사", "멘토", "심사위원", "기타"] as const;
@@ -43,7 +44,7 @@ function nameSignature(name: string) {
 export function useStaffAttendance() {
   const [rows, setRows] = useState<StaffRow[]>([]);
   const load = async () => {
-    const { data, error } = await supabase.from("staff_attendance").select("*").order("created_at");
+    const { data, error } = await withScope(supabase.from("staff_attendance").select("*").order("created_at"), await scopeFilter("staff_attendance"));
     if (!error) setRows(sortStaff((data ?? []) as StaffRow[]));
   };
   useEffect(() => {
@@ -91,7 +92,7 @@ export function StaffAttendanceCard({ rows, reload }: { rows: StaffRow[]; reload
     reload();
   };
   const importJudges = async () => {
-    const { data } = await supabase.from("staff_members").select("name, affiliation").eq("kind", "judge");
+    const { data } = await supabase.from("staff_members").select("name, affiliation").eq("event_id", getScopeEvent() ?? "").eq("kind", "judge");
     const lines = ((data ?? []) as { name: string; affiliation: string | null }[]).map((j) => `심사위원, ${j.affiliation ?? ""}, ${j.name}`);
     if (!lines.length) return toast.message("등록된 심사위원이 없어요.");
     setBulk((b) => [b.trim(), ...lines].filter(Boolean).join("\n"));
