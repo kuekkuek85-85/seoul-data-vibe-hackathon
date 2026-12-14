@@ -23,7 +23,13 @@ export async function ensureSession() {
 /** Edge Function 호출. 에러 문구를 학생에게 보여 줄 수 있는 형태로 돌려준다. */
 export async function callFn<T = unknown>(name: string, body: Record<string, unknown>): Promise<T> {
   await ensureSession();
-  const { data, error } = await supabase.functions.invoke(name, { body });
+  let { data, error } = await supabase.functions.invoke(name, { body });
+  // 저장된 익명 세션의 사용자가 서버에서 지워졌으면 401이 난다. 세션을 새로 만들고 한 번 더 부른다.
+  if ((error as { context?: Response } | null)?.context?.status === 401) {
+    await supabase.auth.signOut({ scope: "local" });
+    await ensureSession();
+    ({ data, error } = await supabase.functions.invoke(name, { body }));
+  }
   if (error) {
     let msg = "잠깐 문제가 생겼어요. 다시 해 볼까요?";
     try {
