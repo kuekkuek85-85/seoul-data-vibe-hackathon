@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     db.from("prompt_logs").select("team_id, result, review_note").in("team_id", ids),
     db.from("bug_cards").select("team_id, symptom, result").in("team_id", ids),
     db.from("scores").select("team_id, points, comment").in("team_id", ids),
-    db.from("rubric_items").select("id, label, \"order\"").order("order"),
+    db.from("rubric_items").select("id, label, \"order\"").eq("event_id", eventId).order("order"),
     db.from("participants").select("name, student_no, phone").eq("event_id", eventId),
     db.from("schools").select("name, short_name").eq("event_id", eventId),
   ]);

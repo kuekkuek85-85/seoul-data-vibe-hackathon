@@ -19,12 +19,14 @@ const NOTE: Partial<Record<string, string>> = {
 export function ExampleLoader({ stage }: { stage: string }) {
   const { event } = useEvent();
   const { me } = useMe();
-  const { value, save } = useEntries();
+  const { value, save, loaded } = useEntries();
   const [busy, setBusy] = useState(false);
   if (!event?.is_training || !me || !NOTE[stage]) return null;
   const teamId = me.team.id;
 
   const load = async () => {
+    // 저장된 글을 다 불러오기 전에는 모든 칸이 빈 것처럼 보여서, 쓴 글을 덮을 수 있다
+    if (!loaded) return;
     setBusy(true);
     let filled = 0;
     let inserted = false;
@@ -83,8 +85,8 @@ export function ExampleLoader({ stage }: { stage: string }) {
           </a>
         </Button>
       )}
-      <Button onClick={load} disabled={busy}>
-        <Download /> {busy ? "채우는 중..." : "예시 불러오기"}
+      <Button onClick={load} disabled={busy || !loaded}>
+        <Download /> {!loaded ? "불러오는 중..." : busy ? "채우는 중..." : "예시 불러오기"}
       </Button>
     </div>
   );
