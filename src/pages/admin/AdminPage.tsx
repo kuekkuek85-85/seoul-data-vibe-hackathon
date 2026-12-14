@@ -21,6 +21,7 @@ import { Roster } from "./Roster";
 import { SettingsPanel, StageControl, SurveyPanel } from "./StageControl";
 import { TeamDetail } from "./TeamDetail";
 import { teamLabel } from "@/lib/utils";
+import { path } from "@/lib/route";
 
 export default function AdminPage() {
   const staff = useStaff("admin");
@@ -63,7 +64,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           {!event?.ai_enabled && <span className="rounded bg-destructive px-2 py-1 text-xs font-bold text-destructive-foreground">AI 꺼짐</span>}
           <RubricButton variant="outline" size="sm" className="border-amber-400 text-amber-800 hover:bg-amber-50" />
           <Button variant="outline" size="sm" asChild>
-            <a href="/screen" target="_blank" rel="noreferrer">
+            <a href={path("/screen")} target="_blank" rel="noreferrer">
               <Monitor /> 관람 화면
             </a>
           </Button>

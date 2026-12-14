@@ -28,6 +28,9 @@ export type EventRow = {
   awards_revealed: number;
   motion_enabled: boolean;
   attendance_open?: boolean;
+  slug?: string | null;
+  is_training?: boolean;
+  stage_labels?: Record<string, string> | null;
 };
 
 export type School = { id: string; name: string; short_name: string | null };

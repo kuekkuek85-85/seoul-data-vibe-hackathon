@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { useEvent } from "@/hooks/useEvent";
 import type { AdminParticipant, useAdminData } from "@/hooks/useAdminData";
 import { supabase } from "@/lib/supabase";
+import { eventParticipantIds, getScopeEvent } from "@/lib/scope";
 import type { School, Team } from "@/lib/types";
 import { cn, teamLabel } from "@/lib/utils";
 import { StaffAttendanceCard, useStaffAttendance, type StaffRow } from "./StaffAttendance";
@@ -37,7 +38,11 @@ export function Attendance({ data, schools }: { data: Data; schools: School[] })
   const staff = useStaffAttendance();
 
   const load = useCallback(async () => {
-    const { data: rows, error } = await supabase.from("attendance").select("participant_id, signature, signed_at");
+    const { data: rows, error } = await supabase
+      .from("attendance")
+      .select("participant_id, signature, signed_at")
+      // 지금 행사 참가자 것만 (해커톤과 교사 연수가 한 DB에 있음)
+      .in("participant_id", await eventParticipantIds(getScopeEvent() ?? ""));
     if (!error) setSigs(Object.fromEntries(((rows ?? []) as Sig[]).map((r) => [r.participant_id, r])));
   }, []);
   useEffect(() => {

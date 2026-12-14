@@ -16,9 +16,11 @@ import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
 import { EntriesProvider } from "@/hooks/useEntries";
 import { useTeamTable } from "@/hooks/useTeamTable";
+import { supabase } from "@/lib/supabase";
 import { STAGES, STAGE_MAP, type StageKey } from "@/lib/stages";
 import type { StageState } from "@/lib/types";
 import { cn, teamLabel } from "@/lib/utils";
+import { ExampleLoader } from "@/components/ExampleLoader";
 import { StageBody } from "@/stages";
 import { isTrainingTeam } from "@/components/TrainingExample";
 
@@ -34,7 +36,8 @@ export default function StudentPage() {
 
   if (loading || meLoading) return <Centered>불러오는 중이에요...</Centered>;
   if (error || !event) return <Centered>{error ?? "행사 정보를 찾지 못했어요."}</Centered>;
-  if (!me) return <JoinForm />;
+  // 다른 행사(해커톤 ↔ 교사 연수)에 들어가 있던 기기면 이 행사로 다시 입장한다
+  if (!me || me.participant.event_id !== event.id) return event.is_training ? <TrainingJoinForm /> : <JoinForm />;
   return (
     <AttendanceGate>
       <StudentShell />
@@ -113,6 +116,87 @@ function JoinForm() {
             <Button type="submit" className="w-full" size="lg" disabled={busy || !schoolId}>
               {busy ? "확인하는 중..." : "들어가기"}
             </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/** 교사 연수 입장: 이름 + 팀 (명단 없음). 같은 이름으로 다시 들어오면 쓰던 글이 그대로 있다 */
+function TrainingJoinForm() {
+  const { event } = useEvent();
+  const { joinTraining } = useMe();
+  const [teams, setTeams] = useState<{ id: string; code: string; name: string }[]>([]);
+  const [teamId, setTeamId] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!event) return;
+    supabase
+      .from("teams")
+      .select("id, code, name")
+      .eq("event_id", event.id)
+      .order("code")
+      .then(({ data }) => setTeams((data ?? []) as { id: string; code: string; name: string }[]));
+  }, [event]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!event) return;
+    setBusy(true);
+    try {
+      await joinTraining(event.id, name.trim(), teamId);
+      toast.success("반가워요! 연수 화면으로 들어갈게요.");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-dm-900 via-dm-800 to-dm-600 p-6">
+      <div className="pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2">
+        <GateMark className="fx-float h-[22rem] w-[30rem] text-white/[0.07]" />
+      </div>
+      <Card className="fx-rise relative w-full max-w-md shadow-xl">
+        <CardHeader>
+          <div className="mb-1 flex items-center gap-2 text-dm-700">
+            <GateMark className="h-8 w-10" />
+            <CardDescription className="text-dm-700">{event?.name}</CardDescription>
+          </div>
+          <CardTitle className="text-2xl">선생님, 반가워요</CardTitle>
+          <CardDescription>학생들이 해커톤 날 쓴 화면 그대로 체험해요. 이름과 강사가 알려 준 팀을 골라 주세요.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={submit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="t-name">이름</Label>
+              <Input id="t-name" value={name} maxLength={20} onChange={(e) => setName(e.target.value)} required placeholder="예) 홍길동" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="t-team">팀</Label>
+              <select
+                id="t-team"
+                className="h-10 w-full rounded-md border border-input bg-background px-3"
+                value={teamId}
+                onChange={(e) => setTeamId(e.target.value)}
+                required
+              >
+                <option value="">팀을 골라 주세요</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Button type="submit" className="w-full" size="lg" disabled={busy || !teamId || !name.trim()}>
+              {busy ? "들어가는 중..." : "들어가기"}
+            </Button>
+            <p className="text-sm text-muted-foreground">다른 기기로 다시 들어올 때도 같은 이름을 쓰면 쓰던 글이 그대로 있어요.</p>
           </form>
         </CardContent>
       </Card>
@@ -242,6 +326,7 @@ function StudentShell() {
               )}
               <EntriesProvider key={viewing} stage={viewing}>
                 <div className="fx-rise">
+                  <ExampleLoader stage={viewing} />
                   <StageBody stage={viewing} />
                 </div>
               </EntriesProvider>

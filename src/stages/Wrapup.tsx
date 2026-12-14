@@ -4,9 +4,11 @@ import { AwardsReveal } from "@/components/AwardsReveal";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
 import { supabase } from "@/lib/supabase";
 import { SurveyBlock } from "./Checkin";
+import { TRAINING_POST_TASK, TRAINING_REFLECTION_LABELS } from "@/lib/training";
 import { Section, StageHeader } from "./ui";
 
 const QS = [
@@ -19,6 +21,8 @@ const QS = [
 /** 회고 4문항 (개인별) */
 function Reflection() {
   const { me } = useMe();
+  const { event } = useEvent();
+  const qs = QS.map((q) => ({ ...q, label: event?.is_training ? TRAINING_REFLECTION_LABELS[q.key] ?? q.label : q.label }));
   const [v, setV] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!me) return;
@@ -37,7 +41,7 @@ function Reflection() {
   };
   return (
     <div className="space-y-3">
-      {QS.map((q) => (
+      {qs.map((q) => (
         <div key={q.key} className="space-y-1">
           <Label>{q.label}</Label>
           <Textarea rows={3} value={v[q.key] ?? ""} onChange={(e) => setV({ ...v, [q.key]: e.target.value })} />
@@ -49,6 +53,22 @@ function Reflection() {
 }
 
 export function Wrapup() {
+  const { event } = useEvent();
+  if (event?.is_training)
+    return (
+      <div className="space-y-6">
+        <StageHeader stage="wrapup" />
+        <Section title="적용 계획과 회고" desc="개인별로 써요 · 사후 과제로 다듬어요">
+          <Reflection />
+        </Section>
+        <Section title="사후 과제">
+          <ul className="list-disc space-y-1 pl-5">{TRAINING_POST_TASK.map((t) => <li key={t}>{t}</li>)}</ul>
+        </Section>
+        <Section title="시상 화면 미리 보기">
+          <AwardsReveal />
+        </Section>
+      </div>
+    );
   return (
     <div className="space-y-6">
       <StageHeader stage="wrapup" />

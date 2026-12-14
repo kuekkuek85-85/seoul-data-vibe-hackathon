@@ -1,3 +1,4 @@
+import { getScopeEvent } from "@/lib/scope";
 import { useEffect, useMemo, useState } from "react";
 import { Award, Download, Eye, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -84,6 +85,7 @@ export function JudgingAwards({ data, schools }: { data: Data; schools: School[]
     supabase
       .from("staff_members")
       .select("name")
+      .eq("event_id", getScopeEvent() ?? "")
       .eq("kind", "judge")
       .then(({ data: d }) => setJudges((d ?? []).map((x) => x.name)));
   }, []);

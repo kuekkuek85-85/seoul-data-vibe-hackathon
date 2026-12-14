@@ -3,9 +3,11 @@ import { Check, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, FileSpr
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { useEvent } from "@/hooks/useEvent";
 import { useMe } from "@/hooks/useMe";
 import { publicUrl, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { TRAINING_SLIDES } from "@/lib/training";
 import { Flow, Section, StageHeader, Tip } from "./ui";
 
 /** 개인 실습 메모 (선택) */
@@ -122,7 +124,73 @@ function DataSlides() {
   );
 }
 
+/** 교사 연수: 사례 공유 슬라이드 (내용은 lib/training.ts) */
+function TrainingSlides() {
+  const [i, setI] = useState(0);
+  const n = TRAINING_SLIDES.length;
+  const s = TRAINING_SLIDES[i];
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest("input, textarea")) return;
+      if (e.key === "ArrowRight") setI((x) => Math.min(n - 1, x + 1));
+      if (e.key === "ArrowLeft") setI((x) => Math.max(0, x - 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [n]);
+  return (
+    <div className="space-y-3">
+      <div key={i} className="fx-rise min-h-[22rem] rounded-2xl bg-gradient-to-br from-dm-900 via-dm-800 to-dm-600 p-8 text-white shadow">
+        <div className="text-sm font-bold text-dm-200">{s.kicker}</div>
+        <h2 className="mt-1 text-3xl font-extrabold leading-tight">{s.title}</h2>
+        {s.stats && (
+          <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+            {s.stats.map((t) => (
+              <div key={t.label} className="rounded-xl bg-white/10 p-3 text-center">
+                <div className="tabular text-3xl font-black">{t.value}</div>
+                <div className="text-sm text-dm-200">{t.label}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        <ul className="mt-5 space-y-2 text-lg">
+          {s.points.map((p) => (
+            <li key={p} className="flex gap-2">
+              <span className="text-dm-200">-</span>
+              <span>{p}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex items-center justify-between">
+        <Button variant="outline" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0}>
+          <ChevronLeft /> 이전
+        </Button>
+        <span className="tabular text-sm text-muted-foreground">
+          {i + 1} / {n}
+        </span>
+        <Button onClick={() => setI(Math.min(n - 1, i + 1))} disabled={i === n - 1}>
+          다음 <ChevronRight />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function MorningData() {
+  const { event } = useEvent();
+  if (event?.is_training)
+    return (
+      <div className="space-y-6">
+        <StageHeader stage="morning_data" />
+        <Section title="운영 사례" desc="다음 버튼이나 ← → 키로 넘겨요">
+          <TrainingSlides />
+        </Section>
+        <Section title="궁금한 점 메모" desc="질문 시간에 물어봐요">
+          <MyNote stage="morning_data" />
+        </Section>
+      </div>
+    );
   return (
     <div className="space-y-6">
       <StageHeader stage="morning_data" />
@@ -222,7 +290,38 @@ function SchoolAccount() {
 
 export function MorningLovable() {
   const { me, reload } = useMe();
+  const { event } = useEvent();
   const accepted = me?.participant.lovable_invite_accepted;
+  if (event?.is_training)
+    return (
+      <div className="space-y-6">
+        <StageHeader stage="morning_lovable" />
+        <Section title="Lovable 들어가기" icon={LogIn} desc="연수 때는 선생님 본인 계정으로 들어가요">
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>메일함에서 Lovable 초대 메일을 찾아 수락해요 (없으면 lovable.dev에서 바로 가입해도 돼요)</li>
+            <li>로그인한 뒤 첫 화면의 입력창이 보이면 준비 끝이에요</li>
+            <li>구현 단계에서 첫 프롬프트를 이 입력창에 붙여 넣을 거예요</li>
+          </ol>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Button asChild size="lg" variant="outline">
+              <a href={LOVABLE} target="_blank" rel="noreferrer">
+                <ExternalLink /> Lovable 열기
+              </a>
+            </Button>
+            <Button
+              size="lg"
+              variant={accepted ? "outline" : "accent"}
+              onClick={async () => {
+                await supabase.rpc("set_lovable_accepted", { p_value: !accepted });
+                await reload();
+              }}
+            >
+              {accepted ? <Check /> : <MousePointerClick />} {accepted ? "준비됐어요 (다시 누르면 취소)" : "Lovable 준비됐어요"}
+            </Button>
+          </div>
+        </Section>
+      </div>
+    );
   return (
     <div className="space-y-6">
       <StageHeader stage="morning_lovable" />

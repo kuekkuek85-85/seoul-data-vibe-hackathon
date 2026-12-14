@@ -63,6 +63,22 @@ export const STAGES: StageDef[] = [
   { key: "wrapup", no: "9", name: "사후 설문·시상", output: "사후 설문, 시상" },
 ];
 
+/** 기본 단계 이름 (행사별 이름을 지우면 이걸로 돌아간다) */
+const DEFAULT_NAMES = Object.fromEntries(STAGES.map((s) => [s.key, s.name])) as Record<StageKey, string>;
+const DEFAULT_OUTPUTS = Object.fromEntries(STAGES.map((s) => [s.key, s.output])) as Record<StageKey, string>;
+
+/**
+ * 행사마다 단계 이름을 바꾼다 (events.stage_labels). 교사 연수는 "사례 공유" 같은 이름을 쓴다.
+ * 한 탭은 한 행사만 보므로 STAGES를 그 자리에서 고쳐 모든 화면이 같은 이름을 쓰게 한다.
+ */
+export function applyStageLabels(labels: Record<string, string> | null | undefined) {
+  for (const s of STAGES) {
+    s.name = labels?.[s.key] || DEFAULT_NAMES[s.key];
+    // "<단계>__output" 키로 '오늘 남길 것'도 바꿀 수 있다
+    s.output = labels?.[`${s.key}__output`] || DEFAULT_OUTPUTS[s.key];
+  }
+}
+
 export const STAGE_MAP = Object.fromEntries(STAGES.map((s) => [s.key, s])) as Record<StageKey, StageDef>;
 
 export const stageName = (k?: string | null) => (k && STAGE_MAP[k as StageKey]?.name) || k || "-";

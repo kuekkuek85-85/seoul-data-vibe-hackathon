@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useEvent } from "@/hooks/useEvent";
 import { useTeamSlides } from "@/hooks/useSlides";
+import { getScopeEvent } from "@/lib/scope";
 import { supabase } from "@/lib/supabase";
 import type { SlideTemplate, Team } from "@/lib/types";
 import { cn, teamLabel } from "@/lib/utils";
@@ -135,6 +136,7 @@ export function TemplateEditor() {
     supabase
       .from("slide_templates")
       .select("*")
+      .eq("event_id", getScopeEvent() ?? "")
       .order("created_at")
       .then(({ data }) => setList((data ?? []) as SlideTemplate[]));
   useEffect(() => {

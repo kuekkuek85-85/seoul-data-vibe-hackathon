@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { scopeFilter, withScope } from "@/lib/scope";
 
 /**
  * 팀 단위 테이블을 읽고 Realtime으로 따라간다.
@@ -18,8 +19,11 @@ export function useTeamTable<T extends { id: string }>(
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    // 전체 보기(운영진·심사)는 지금 행사 것만 (해커톤과 교사 연수가 한 DB에 있음)
+    const scope = teamId ? null : await scopeFilter(table);
     let q = supabase.from(table).select("*").order(order, { ascending });
     if (teamId) q = q.eq("team_id", teamId);
+    else q = withScope(q, scope);
     for (const [k, v] of Object.entries(JSON.parse(filterKey) as Record<string, string>)) q = q.eq(k, v);
     const { data, error } = await q;
     if (!error) {

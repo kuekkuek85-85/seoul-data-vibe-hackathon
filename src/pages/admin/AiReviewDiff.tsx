@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { stageName } from "@/lib/stages";
 import { supabase } from "@/lib/supabase";
+import { getScopeEvent } from "@/lib/scope";
 import { changeLabel, changeRatio, diffWords, type DiffPart } from "@/lib/textDiff";
 import { cn } from "@/lib/utils";
 
@@ -98,7 +99,7 @@ export function AiReviewDiff({ teamId, refreshKey }: { teamId: string; refreshKe
       ]);
       let tpl = null;
       const q = supabase.from("slide_templates").select("slides");
-      const tr = ts.data?.template_id ? await q.eq("id", ts.data.template_id).maybeSingle() : await q.eq("is_default", true).limit(1).maybeSingle();
+      const tr = ts.data?.template_id ? await q.eq("id", ts.data.template_id).maybeSingle() : await q.eq("event_id", getScopeEvent() ?? "").eq("is_default", true).limit(1).maybeSingle();
       tpl = tr.data;
       if (!alive) return;
       setTasks((t.data ?? []) as TaskRow[]);

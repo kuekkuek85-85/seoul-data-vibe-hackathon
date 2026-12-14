@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { ensureSession, supabase, supabaseConfigured } from "@/lib/supabase";
 import type { EventRow, School } from "@/lib/types";
+import { EVENT_SLUG } from "@/lib/route";
+import { applyStageLabels } from "@/lib/stages";
+import { setScopeEvent } from "@/lib/scope";
 
 type Ctx = { event: EventRow | null; schools: School[]; loading: boolean; error: string | null; reload: () => void };
 const EventCtx = createContext<Ctx>({ event: null, schools: [], loading: true, error: null, reload: () => {} });
@@ -23,8 +26,17 @@ export function EventProvider({ children }: { children: ReactNode }) {
     }
     try {
       await ensureSession();
-      const { data: ev, error: e1 } = await supabase.from("events").select("*").order("created_at", { ascending: false }).limit(1).single();
-      if (e1) throw e1;
+      // 주소로 행사를 고른다 (lib/route.ts). slug가 아직 없는 DB(마이그레이션 전)는 예전처럼 가장 최근 행사.
+      let { data: ev, error: e1 } = await supabase.from("events").select("*").eq("slug", EVENT_SLUG).maybeSingle();
+      if (e1 || !ev) {
+        if (EVENT_SLUG !== "main") throw new Error("연수 행사를 찾지 못했어요. 운영진에게 알려 주세요.");
+        const r = await supabase.from("events").select("*").order("created_at", { ascending: false });
+        if (r.error) throw r.error;
+        ev = (r.data ?? []).find((x) => !(x as EventRow).is_training) ?? null;
+        if (!ev) throw new Error("행사 정보를 찾지 못했어요.");
+      }
+      applyStageLabels((ev as EventRow).stage_labels);
+      setScopeEvent((ev as EventRow).id);
       setEvent(ev as EventRow);
       const { data: sc } = await supabase.from("schools").select("id, name, short_name").eq("event_id", ev.id).order("name");
       setSchools((sc ?? []) as School[]);
@@ -44,7 +56,10 @@ export function EventProvider({ children }: { children: ReactNode }) {
     if (!event?.id) return;
     const id = event.id;
     // 같은 내용이면 다시 그리지 않는다 (5초 폴링이 화면을 흔들지 않게)
-    const apply = (row: EventRow) => setEvent((prev) => (prev && JSON.stringify(prev) === JSON.stringify(row) ? prev : row));
+    const apply = (row: EventRow) => {
+      applyStageLabels(row.stage_labels);
+      setEvent((prev) => (prev && JSON.stringify(prev) === JSON.stringify(row) ? prev : row));
+    };
     const ch = supabase
       .channel(`event:${id}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "events", filter: `id=eq.${id}` }, (p) => apply(p.new as EventRow))
