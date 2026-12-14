@@ -53,6 +53,8 @@ function JoinForm() {
   const [no, setNo] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  // 교사 연수 학교는 학번 대신 소속, 이름 대신 성함을 받는다
+  const training = !!schools.find((s) => s.id === schoolId)?.short_name?.startsWith("연수");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,11 +105,18 @@ function JoinForm() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="no">학번</Label>
-              <Input id="no" inputMode="numeric" value={no} onChange={(e) => setNo(e.target.value)} required placeholder="예) 20315" />
+              <Label htmlFor="no">{training ? "소속" : "학번"}</Label>
+              <Input
+                id="no"
+                inputMode={training ? "text" : "numeric"}
+                value={no}
+                onChange={(e) => setNo(e.target.value)}
+                required
+                placeholder={training ? "예) 서울OO중학교" : "예) 20315"}
+              />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="name">이름</Label>
+              <Label htmlFor="name">{training ? "성함" : "이름"}</Label>
               <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
             </div>
             <Button type="submit" className="w-full" size="lg" disabled={busy || !schoolId}>
